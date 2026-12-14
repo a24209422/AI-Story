@@ -1,0 +1,88 @@
+import json
+import shutil
+from pathlib import Path
+
+from ai_story.cli import main
+
+EXAMPLE = Path(__file__).parent.parent / "examples" / "fog-harbor"
+
+
+def copyExample(tmp_path: Path) -> Path:
+  target = tmp_path / "fh"
+  shutil.copytree(EXAMPLE, target)
+  return target
+
+
+def test_exampleDraft(capsys):
+  assert main(["lint", str(EXAMPLE / "vol1.json")]) == 0
+  out = capsys.readouterr().out
+  assert "第3章 n-3 PLAN005 警告" in out
+  assert out.splitlines()[-1] == "錯誤 0、警告 1、已接受 0"
+
+
+def test_exampleGateBlocks(capsys):
+  assert main(["lint", str(EXAMPLE / "vol1.json"), "--gate", "--format", "json"]) == 1
+  data = json.loads(capsys.readouterr().out)
+  assert [f["code"] for f in data["findings"]] == ["PLAN005"]
+
+
+def test_exampleAfterApprovalPasses(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  assert main(["decide", "第三章這樣可以", "--file", str(folder / "decisions.json")]) == 0
+  newId = capsys.readouterr().out.strip()
+  assert newId == "d-4"
+  planPath = folder / "vol1.json"
+  plan = json.loads(planPath.read_text(encoding="utf-8"))
+  plan["chapters"][2]["approved"] = True
+  plan["chapters"][2]["basis"]["refs"].append(newId)
+  planPath.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+  assert main(["lint", str(planPath), "--gate"]) == 0
+  assert capsys.readouterr().out.splitlines()[-1] == "錯誤 0、警告 0、已接受 0"
+
+
+def test_priorVolume(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  plan = json.loads((folder / "vol1.json").read_text(encoding="utf-8"))
+  plan["chapters"] = [{
+    **plan["chapters"][3], "chapter": 5, "id": "n-5", "learns": [], "payoffs": [], "resolutions": [],
+    "acts_on": [{"who": "c-shen", "secret": "s-forged"}],
+  }]
+  (folder / "vol2.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+  assert main(["lint", str(folder / "vol2.json"), "--prior", str(folder / "vol1.json")]) == 0
+  assert main(["lint", str(folder / "vol2.json")]) == 1
+  assert "PLAN030" in capsys.readouterr().out
+
+
+def test_missingFileExit2(tmp_path, capsys):
+  assert main(["lint", str(tmp_path / "nope.json")]) == 2
+  err = capsys.readouterr().err
+  assert "nope.json" in err and "Traceback" not in err
+
+
+def test_brokenYamlExit2(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  (folder / "world.yaml").write_text("entities: [\n  - {id: c-shen", encoding="utf-8")
+  assert main(["lint", str(folder / "vol1.json")]) == 2
+  assert "world.yaml" in capsys.readouterr().err
+
+
+def test_schemaErrorExit1(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  plan = json.loads((folder / "vol1.json").read_text(encoding="utf-8"))
+  plan["decisions"] = []
+  (folder / "vol1.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+  assert main(["lint", str(folder / "vol1.json")]) == 1
+  assert "PLAN001" in capsys.readouterr().out
+
+
+def test_decideAccept(tmp_path, capsys):
+  path = tmp_path / "d.json"
+  assert main(["decide", "故意的", "--accept", "PLAN010@n-4", "--file", str(path)]) == 0
+  data = json.loads(path.read_text(encoding="utf-8"))
+  assert data["decisions"][0]["accepts"] == [{"code": "PLAN010", "node": "n-4"}]
+
+
+def test_decideRejectsPlan005(tmp_path, capsys):
+  assert main(["decide", "x", "--accept", "PLAN005@n-3", "--file", str(tmp_path / "d.json")]) == 2
+  assert "PLAN005" in capsys.readouterr().err
+  assert not (tmp_path / "d.json").exists()

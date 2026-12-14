@@ -1,0 +1,208 @@
+{
+  "schema": "plan/1",
+  "title": "霧港帳本 第一卷",
+  "world": "world.yaml",
+  "decisions": "decisions.json",
+  "chapters": [
+    {
+      "chapter": 1,
+      "id": "n-1",
+      "summary": "沈青從當鋪贖回舊懷錶",
+      "basis": {
+        "kind": "作者",
+        "refs": [
+          "d-1"
+        ]
+      },
+      "approved": true,
+      "changes": [
+        {
+          "kind": "物品",
+          "entity": "i-watch",
+          "detail": "沈青拿回懷錶"
+        }
+      ],
+      "arc": [],
+      "cast": [
+        {
+          "who": "c-shen",
+          "where": ""
+        }
+      ],
+      "introduces": [
+        "i-watch"
+      ],
+      "abilities_used": [],
+      "learns": [],
+      "acts_on": [],
+      "state_changes": [
+        {
+          "entity": "i-watch",
+          "change": "取得",
+          "detail": ""
+        }
+      ],
+      "setups": [
+        "t-watch"
+      ],
+      "payoffs": [],
+      "choices": [],
+      "resolutions": [],
+      "time": {
+        "after_days": -1,
+        "lasts_days": -1
+      },
+      "deadline_refs": [],
+      "is_flashback": false
+    },
+    {
+      "chapter": 2,
+      "id": "n-2",
+      "summary": "阿禾被債主扣在帳房",
+      "basis": {
+        "kind": "作者",
+        "refs": [
+          "d-2"
+        ]
+      },
+      "approved": true,
+      "changes": [
+        {
+          "kind": "位置",
+          "entity": "c-he",
+          "detail": "被扣在帳房"
+        }
+      ],
+      "arc": [],
+      "cast": [
+        {
+          "who": "c-he",
+          "where": "l-office"
+        }
+      ],
+      "introduces": [],
+      "abilities_used": [],
+      "learns": [],
+      "acts_on": [],
+      "state_changes": [],
+      "setups": [],
+      "payoffs": [],
+      "choices": [],
+      "resolutions": [],
+      "time": {
+        "after_days": 1,
+        "lasts_days": 0
+      },
+      "deadline_refs": [],
+      "is_flashback": false
+    },
+    {
+      "chapter": 3,
+      "id": "n-3",
+      "summary": "沈青把唯一的通行證給阿禾",
+      "basis": {
+        "kind": "推導",
+        "refs": [
+          "n-2"
+        ]
+      },
+      "approved": false,
+      "changes": [
+        {
+          "kind": "物品",
+          "entity": "i-pass",
+          "detail": "通行證到了阿禾手上"
+        }
+      ],
+      "arc": [],
+      "cast": [
+        {
+          "who": "c-shen",
+          "where": "l-office"
+        },
+        {
+          "who": "c-he",
+          "where": "l-office"
+        }
+      ],
+      "introduces": [],
+      "abilities_used": [],
+      "learns": [],
+      "acts_on": [],
+      "state_changes": [],
+      "setups": [],
+      "payoffs": [],
+      "choices": [
+        {
+          "who": "c-shen",
+          "kind": "放手",
+          "choice": "把唯一的通行證給阿禾",
+          "cause_ref": "n-2",
+          "knows": []
+        }
+      ],
+      "resolutions": [],
+      "time": {
+        "after_days": -1,
+        "lasts_days": -1
+      },
+      "deadline_refs": [],
+      "is_flashback": false
+    },
+    {
+      "chapter": 4,
+      "id": "n-4",
+      "summary": "對質帳本時懷錶停了，沈青當場識破假帳",
+      "basis": {
+        "kind": "作者",
+        "refs": [
+          "d-3"
+        ]
+      },
+      "approved": true,
+      "changes": [
+        {
+          "kind": "知識",
+          "entity": "c-shen",
+          "detail": "知道帳本是偽造的"
+        }
+      ],
+      "arc": [],
+      "cast": [
+        {
+          "who": "c-shen",
+          "where": "l-office"
+        }
+      ],
+      "introduces": [],
+      "abilities_used": [],
+      "learns": [
+        {
+          "who": "c-shen",
+          "secret": "s-forged"
+        }
+      ],
+      "acts_on": [],
+      "state_changes": [],
+      "setups": [],
+      "payoffs": [
+        "t-watch"
+      ],
+      "choices": [],
+      "resolutions": [
+        {
+          "who": "c-shen",
+          "obstacle": "債主拿假帳逼她認債",
+          "means": "i-watch",
+          "setup_ref": "n-1"
+        }
+      ],
+      "time": {
+        "after_days": 2,
+        "lasts_days": 0
+      },
+      "deadline_refs": [],
+      "is_flashback": false
+    }
+  ]
+}
