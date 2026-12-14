@@ -94,6 +94,7 @@ lint 要判斷的欄位，一律做成程式判斷得了的形狀：**列舉值�
 
 ```json
 {
+  "next_id": 4,
   "decisions": [
     { "id": "d-3", "text": "對質那場要靠懷錶識破假帳，不能是別人告訴她", "date": "2026-12-15", "accepts": [] }
   ]
@@ -102,6 +103,7 @@ lint 要判斷的欄位，一律做成程式判斷得了的形狀：**列舉值�
 
 | 欄位 | 說明 |
 |---|---|
+| `next_id` | 下一條決定要用的號碼。另外記下來，是因為作者手動刪掉最後一條之後，不能再發出同一個號碼 |
 | `id` | `d-` 加流水號，由指令自動給，不重複，刪掉的號碼不再使用 |
 | `text` | 作者原話，指令收到什麼就存什麼，不改寫、不摘要 |
 | `date` | 指令執行當天的日期，自動填 |
@@ -176,7 +178,8 @@ ai-story decide --accept PLAN010@n-4 "懷錶先用後揭曉是故意的，第六
 | `choices` | 陣列 | 轉向的選擇，見下表 | 改寫 |
 | `resolutions` | 陣列 | 解決困境的手段，見下表 | 改寫 |
 | `time` | 物件 | `after_days`、`lasts_days`，沒交代填 `-1` | 沿用，拿掉 `evidence` |
-| `deadline_refs` | 陣列 | `{deadline, days_left}` | 沿用，拿掉 `evidence` |
+| `deadline_refs` | 陣列 | `{deadline, days_left}`；第一批不讀設定庫的 `deadlines`，所以不檢查這裡的代號 | 沿用，拿掉 `evidence` |
+| `is_flashback` | 是非 | 這一章是不是回憶；`PLAN031` 用來排除回憶裡出場的已死角色 | 沿用 |
 
 拿掉的欄位：`evidence` 與各處引文（沒有原文可引）、`unknown_names`（先寫時只能用代號，不認得的名字直接是錯誤）、`soft_rule_flags`（敘述規則要讀文字才能判斷，留到大綱寫出來之後）、`camera_test`（改由 `changes` 有沒有東西判斷）。
 
