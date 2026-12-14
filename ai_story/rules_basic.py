@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from .approval import approvalReason
 from .findings import Finding
 from .loader import Project
 
@@ -91,3 +92,47 @@ def checkConcrete(project: Project) -> list[Finding]:
     for node in project.nodes
     if not node["changes"]
   ]
+
+
+def basisProblems(node: dict, project: Project, memo: dict) -> list[str]:
+  basis = node["basis"]
+  refs = basis["refs"]
+  decisionRefs = [ref for ref in refs if ref in project.decisionIds]
+  problems = []
+  if basis["kind"] == "作者" and not decisionRefs:
+    problems.append("來源是作者，refs 卻沒有作者決定代號（d-…）")
+  if basis["kind"] == "設定庫" and not any(ref in project.world.allIds() for ref in refs):
+    problems.append("來源是設定庫，refs 卻沒有設定庫代號")
+  if basis["kind"] == "推導":
+    nodesById = project.nodesById
+    nodeRefs = [nodesById[ref] for ref in refs if ref in nodesById]
+    if not nodeRefs:
+      problems.append("來源是推導，refs 卻沒有節點代號")
+    for source in nodeRefs:
+      if source["chapter"] >= node["chapter"]:
+        problems.append(f"推導只能指到前面的章，{source['id']} 在第 {source['chapter']} 章")
+  needsApproval = approvalReason(node, project, memo) is not None
+  if needsApproval and node["approved"] and not decisionRefs:
+    problems.append("已標成同意，refs 卻沒有記錄同意的作者決定代號（d-…）")
+  if not needsApproval and not node["approved"]:
+    problems.append("這個節點不需要同意，approved 應該是 true")
+  return problems
+
+
+def checkBasis(project: Project) -> list[Finding]:
+  memo: dict = {}
+  return [
+    nodeFinding("PLAN004", node, problem)
+    for node in project.nodes
+    for problem in basisProblems(node, project, memo)
+  ]
+
+
+def checkApproval(project: Project) -> list[Finding]:
+  memo: dict = {}
+  findings = []
+  for node in project.nodes:
+    reason = approvalReason(node, project, memo)
+    if reason is not None and not node["approved"]:
+      findings.append(nodeFinding("PLAN005", node, f"需要作者同意（{reason}），還沒同意"))
+  return findings
