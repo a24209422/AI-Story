@@ -1,0 +1,126 @@
+"""讀結構檔、設定庫與作者決定紀錄，並檢查格式。"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+from jsonschema import Draft202012Validator
+
+from .findings import Finding
+from .schema import DECISIONS_SCHEMA, PLAN_SCHEMA, Schema
+
+
+class DataError(Exception):
+  """檔案讀不到、不是合法格式，或不能用來檢查的資料。"""
+
+
+@dataclass
+class World:
+  entities: dict[str, str]
+  secrets: dict[str, set[str]]
+  threads: dict[str, int | None]
+
+  def allIds(self) -> set[str]:
+    return set(self.entities) | set(self.secrets) | set(self.threads)
+
+
+@dataclass
+class Project:
+  nodes: list[dict]
+  priorNodes: list[dict]
+  world: World
+  decisions: list[dict] = field(default_factory=list)
+
+  @property
+  def allNodes(self) -> list[dict]:
+    return sorted(self.priorNodes + self.nodes, key=lambda node: node["chapter"])
+
+  @property
+  def nodesById(self) -> dict[str, dict]:
+    result: dict[str, dict] = {}
+    for node in self.allNodes:
+      result.setdefault(node["id"], node)
+    return result
+
+  @property
+  def decisionIds(self) -> set[str]:
+    return {decision["id"] for decision in self.decisions}
+
+  @property
+  def acceptedPairs(self) -> set[tuple[str, str]]:
+    return {(item["code"], item["node"]) for decision in self.decisions for item in decision.get("accepts", [])}
+
+
+def readText(path: Path) -> str:
+  try:
+    return path.read_text(encoding="utf-8-sig")
+  except OSError as exc:
+    raise DataError(f"讀不到 {path}：{exc.strerror or exc}") from exc
+
+
+def loadJson(path: Path) -> Any:
+  try:
+    return json.loads(readText(path))
+  except json.JSONDecodeError as exc:
+    raise DataError(f"{path} 不是合法的 JSON：第 {exc.lineno} 行第 {exc.colno} 個字，{exc.msg}") from exc
+
+
+def schemaErrors(data: Any, schema: Schema) -> list[str]:
+  errors = sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: list(map(str, e.absolute_path)))
+  lines = []
+  for error in errors[:10]:
+    path = "/".join(str(part) for part in error.absolute_path) or "（最外層）"
+    lines.append(f"{path}: {error.message}")
+  if len(errors) > 10:
+    lines.append(f"……還有 {len(errors) - 10} 個格式錯誤")
+  return lines
+
+
+def loadWorld(path: Path) -> World:
+  try:
+    data = yaml.safe_load(readText(path)) or {}
+  except yaml.YAMLError as exc:
+    raise DataError(f"{path} 不是合法的 YAML：{exc}") from exc
+  if not isinstance(data, dict):
+    raise DataError(f"{path} 的最外層要是對照表")
+  if "base" in data:
+    raise DataError(f"{path} 有 base:，同人作品第一批還不支援，請先不要用在同人作品")
+  try:
+    entities = {str(item["id"]): str(item.get("type", "")) for item in data.get("entities") or []}
+    secrets = {str(item["id"]): set(item.get("known_by") or []) for item in data.get("secrets") or []}
+    threads = {str(item["id"]): item.get("payoff_chapter") for item in data.get("threads") or []}
+  except (TypeError, KeyError, AttributeError) as exc:
+    raise DataError(f"{path} 的 entities、secrets 或 threads 格式不對：每一項都要有 id") from exc
+  return World(entities=entities, secrets=secrets, threads=threads)
+
+
+def loadDecisions(path: Path) -> list[dict]:
+  # 作品剛開始還沒有任何決定，沒有檔案就是空紀錄
+  if not path.exists():
+    return []
+  data = loadJson(path)
+  errors = schemaErrors(data, DECISIONS_SCHEMA)
+  if errors:
+    raise DataError(f"{path} 的格式不對：" + "；".join(errors))
+  return data["decisions"]
+
+
+def loadProject(planPath: Path, priorPaths: list[Path]) -> tuple[Project | None, list[Finding]]:
+  plan = loadJson(planPath)
+  errors = schemaErrors(plan, PLAN_SCHEMA)
+  if errors:
+    return None, [Finding("PLAN001", "", 0, f"{planPath.name}：{line}") for line in errors]
+  priorNodes: list[dict] = []
+  for priorPath in priorPaths:
+    prior = loadJson(priorPath)
+    priorErrors = schemaErrors(prior, PLAN_SCHEMA)
+    if priorErrors:
+      raise DataError(f"前面的卷 {priorPath} 格式不對，請先單獨檢查它：" + "；".join(priorErrors))
+    priorNodes.extend(prior["chapters"])
+  folder = planPath.parent
+  world = loadWorld(folder / plan["world"])
+  decisions = loadDecisions(folder / plan["decisions"])
+  return Project(nodes=plan["chapters"], priorNodes=priorNodes, world=world, decisions=decisions), []
