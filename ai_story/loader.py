@@ -59,6 +59,8 @@ def readText(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig")
   except OSError as exc:
     raise DataError(f"讀不到 {path}：{exc.strerror or exc}") from exc
+  except UnicodeDecodeError as exc:
+    raise DataError(f"{path} 不是 UTF-8 編碼，請用 UTF-8 重新存檔（記事本「另存新檔」選 UTF-8）") from exc
 
 
 def loadJson(path: Path) -> Any:
@@ -83,7 +85,11 @@ def loadWorld(path: Path) -> World:
   try:
     data = yaml.safe_load(readText(path)) or {}
   except yaml.YAMLError as exc:
-    raise DataError(f"{path} 不是合法的 YAML：{exc}") from exc
+    # PyYAML 的預設訊息有好幾行，只取問題與行號，維持「讀檔失敗只印一行」
+    mark = getattr(exc, "problem_mark", None)
+    where = f"第 {mark.line + 1} 行，" if mark else ""
+    problem = getattr(exc, "problem", None) or "格式不對"
+    raise DataError(f"{path} 不是合法的 YAML：{where}{problem}") from exc
   if not isinstance(data, dict):
     raise DataError(f"{path} 的最外層要是對照表")
   if "base" in data:

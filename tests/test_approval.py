@@ -85,3 +85,11 @@ def test_approvedWithDecisionPasses():
   project = makeProject([node])
   assert checkBasis(project) == []
   assert checkApproval(project) == []
+
+
+def test_longDerivedChainInPriors():
+  priors = [makeNode(1, "n-1")]
+  for chapter in range(2, 1001):
+    priors.append(makeNode(chapter, f"n-{chapter}", basis={"kind": "推導", "refs": [f"n-{chapter - 1}"]}))
+  node = makeNode(1001, "n-1001", basis={"kind": "推導", "refs": ["n-1000"]})
+  assert approvalReason(node, makeProject([node], priorNodes=priors)) is None

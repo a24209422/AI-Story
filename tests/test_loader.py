@@ -119,3 +119,21 @@ def test_acceptedPairs():
   decisions = [{"id": "d-1", "text": "", "date": "", "accepts": [{"code": "PLAN010", "node": "n-4"}]}]
   project = makeProject([], decisions=decisions)
   assert project.acceptedPairs == {("PLAN010", "n-4")}
+
+
+def test_nonUtf8FileRaises(tmp_path):
+  writeWorld(tmp_path)
+  planPath = writePlan(tmp_path)
+  planPath.write_bytes(planPath.read_text(encoding="utf-8").encode("cp950"))
+  with pytest.raises(DataError, match="UTF-8"):
+    loadProject(planPath, [])
+
+
+def test_brokenYamlMessageIsOneLine(tmp_path):
+  writeWorld(tmp_path, "entities:\n  - id: c-shen\n   type: 角色\n")
+  planPath = writePlan(tmp_path)
+  with pytest.raises(DataError) as info:
+    loadProject(planPath, [])
+  message = str(info.value)
+  assert "\n" not in message
+  assert "world.yaml" in message and "第 3 行" in message
