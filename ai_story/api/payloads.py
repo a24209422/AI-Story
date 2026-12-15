@@ -45,3 +45,20 @@ class WorkOut(BaseModel):
   created_at: datetime
   updated_at: datetime
   volumes: list[VolumeSummary]
+
+
+class AcceptItem(BaseModel):
+  code: str
+  node: str
+
+
+class DecisionCreate(BaseModel):
+  text: str
+  accepts: list[AcceptItem] = Field(default_factory=list)
+
+
+class DecisionOut(BaseModel):
+  id: str
+  text: str
+  date: str
+  accepts: list[AcceptItem]
