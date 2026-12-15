@@ -1,6 +1,7 @@
-"""卷：上傳、讀取、lint 與查詢結果。"""
+"""卷：上傳、讀取、lint 與查詢結果、同意節點。"""
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, Path
@@ -13,9 +14,11 @@ from ...schema import PLAN_SCHEMA
 from ..auth import currentUser
 from ..db import getSession
 from ..errors import ApiError
-from ..models import LintRun, User, Volume, utcNow
+from ..models import Decision, LintRun, User, Volume, utcNow
 from ..ownership import getOwnedWork, getVolume
-from ..payloads import LintRequest, LintRunOut, VolumeOut
+from ..payloads import ApproveOut, ApproveRequest, LintRequest, LintRunOut, VolumeOut
+from ..services import approvalService
+from ..services.decisionService import decisionToDict
 from ..services.lintService import lintRunToDict, runVolumeLint
 
 router = APIRouter(tags=["卷"])
@@ -99,3 +102,18 @@ def getLintRun(
   if run is None:
     raise ApiError(404, "not_found", "找不到這次檢查")
   return lintRunToDict(run)
+
+
+@router.post("/works/{workId}/volumes/{number}/nodes/{nodeId}/approve", response_model=ApproveOut)
+def approveNodeRoute(
+  workId: str, nodeId: str, payload: ApproveRequest, number: int = VolumeNumber,
+  user: User = Depends(currentUser), session: Session = Depends(getSession),
+):
+  work = getOwnedWork(session, workId, user)
+  if not payload.text.strip():
+    raise ApiError(422, "validation_failed", "同意的原話不能是空的", ["text: 同意的原話不能是空的"])
+  # 決定、節點、連帶更新同一個交易：只有全部成功才 commit，例外時 session 關閉即放棄
+  outcome = approvalService.approveNode(session, work, number, nodeId, payload.text, date.today())
+  session.commit()
+  decision = session.scalar(select(Decision).where(Decision.work_id == work.id, Decision.code == outcome.decisionId))
+  return {"decision": decisionToDict(decision), "node": outcome.node, "cascaded": outcome.cascaded}

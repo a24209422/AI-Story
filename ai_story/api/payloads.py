@@ -81,3 +81,18 @@ class LintRunOut(BaseModel):
   volume_version: int
   created_at: datetime
   result: dict[str, Any]
+
+
+class ApproveRequest(BaseModel):
+  text: str
+
+
+class CascadedNode(BaseModel):
+  volume: int
+  node: str
+
+
+class ApproveOut(BaseModel):
+  decision: DecisionOut
+  node: dict[str, Any]
+  cascaded: list[CascadedNode]
