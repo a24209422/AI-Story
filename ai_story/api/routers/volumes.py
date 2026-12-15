@@ -1,4 +1,4 @@
-"""卷：上傳、讀取。"""
+"""卷：上傳、讀取、lint 與查詢結果。"""
 from __future__ import annotations
 
 from typing import Any
@@ -13,9 +13,10 @@ from ...schema import PLAN_SCHEMA
 from ..auth import currentUser
 from ..db import getSession
 from ..errors import ApiError
-from ..models import User, Volume, utcNow
+from ..models import LintRun, User, Volume, utcNow
 from ..ownership import getOwnedWork, getVolume
-from ..payloads import VolumeOut
+from ..payloads import LintRequest, LintRunOut, VolumeOut
+from ..services.lintService import lintRunToDict, runVolumeLint
 
 router = APIRouter(tags=["卷"])
 
@@ -62,3 +63,39 @@ def getVolumeRoute(
 ):
   work = getOwnedWork(session, workId, user)
   return volumeToDict(getVolume(session, work, number))
+
+
+@router.post("/works/{workId}/volumes/{number}/lint", status_code=201, response_model=LintRunOut)
+def lintVolume(
+  workId: str, number: int = VolumeNumber, payload: LintRequest = Body(default_factory=LintRequest),
+  user: User = Depends(currentUser), session: Session = Depends(getSession),
+):
+  work = getOwnedWork(session, workId, user)
+  volume = getVolume(session, work, number)
+  # lint 找到錯誤仍是 201：檢查本身成功了，錯誤是檢查結果，不是 API 錯誤
+  run = runVolumeLint(session, work, volume, payload.gate)
+  session.commit()
+  return lintRunToDict(run)
+
+
+@router.get("/works/{workId}/volumes/{number}/lint-runs", response_model=list[LintRunOut])
+def listLintRuns(
+  workId: str, number: int = VolumeNumber,
+  user: User = Depends(currentUser), session: Session = Depends(getSession),
+):
+  volume = getVolume(session, getOwnedWork(session, workId, user), number)
+  runs = session.scalars(select(LintRun).where(LintRun.volume_id == volume.id).order_by(LintRun.created_at.desc()))
+  return [lintRunToDict(run) for run in runs]
+
+
+@router.get("/works/{workId}/volumes/{number}/lint-runs/{runId}", response_model=LintRunOut)
+def getLintRun(
+  workId: str, runId: str, number: int = VolumeNumber,
+  user: User = Depends(currentUser), session: Session = Depends(getSession),
+):
+  volume = getVolume(session, getOwnedWork(session, workId, user), number)
+  # 用 volume_id 一起查：別卷或別人的執行紀錄都當成不存在
+  run = session.scalar(select(LintRun).where(LintRun.id == runId, LintRun.volume_id == volume.id))
+  if run is None:
+    raise ApiError(404, "not_found", "找不到這次檢查")
+  return lintRunToDict(run)

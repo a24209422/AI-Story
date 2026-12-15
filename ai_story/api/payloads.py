@@ -69,3 +69,15 @@ class VolumeOut(BaseModel):
   version: int
   plan: dict[str, Any]
   updated_at: datetime
+
+
+class LintRequest(BaseModel):
+  gate: bool = False
+
+
+class LintRunOut(BaseModel):
+  id: str
+  gate: bool
+  volume_version: int
+  created_at: datetime
+  result: dict[str, Any]

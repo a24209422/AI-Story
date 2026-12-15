@@ -14,6 +14,7 @@ from ..errors import ApiError
 from ..models import User, Volume, Work, utcNow
 from ..ownership import getOwnedWork
 from ..payloads import WorkCreate, WorkOut, WorldUpdate
+from ..services.lintService import isStale, latestRun
 
 router = APIRouter(tags=["作品"])
 
@@ -26,7 +27,14 @@ def checkWorld(world: dict[str, Any]) -> None:
 
 
 def volumeSummary(session: Session, work: Work, volume: Volume) -> dict:
-  return {"number": volume.number, "version": volume.version, "last_lint": None}
+  run = latestRun(session, volume)
+  lastLint = None
+  if run is not None:
+    lastLint = {
+      "id": run.id, "gate": run.gate, "errors": run.errors, "warnings": run.warnings,
+      "created_at": run.created_at, "stale": isStale(run, volume, work),
+    }
+  return {"number": volume.number, "version": volume.version, "last_lint": lastLint}
 
 
 def workToDict(session: Session, work: Work) -> dict:
