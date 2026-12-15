@@ -90,16 +90,20 @@ def loadWorld(path: Path) -> World:
     where = f"第 {mark.line + 1} 行，" if mark else ""
     problem = getattr(exc, "problem", None) or "格式不對"
     raise DataError(f"{path} 不是合法的 YAML：{where}{problem}") from exc
+  return parseWorld(data, str(path))
+
+
+def parseWorld(data: Any, source: str) -> World:
   if not isinstance(data, dict):
-    raise DataError(f"{path} 的最外層要是對照表")
+    raise DataError(f"{source} 的最外層要是對照表")
   if "base" in data:
-    raise DataError(f"{path} 有 base:，同人作品第一批還不支援，請先不要用在同人作品")
+    raise DataError(f"{source} 有 base:，同人作品第一批還不支援，請先不要用在同人作品")
   try:
     entities = {str(item["id"]): str(item.get("type", "")) for item in data.get("entities") or []}
     secrets = {str(item["id"]): set(item.get("known_by") or []) for item in data.get("secrets") or []}
     threads = {str(item["id"]): item.get("payoff_chapter") for item in data.get("threads") or []}
   except (TypeError, KeyError, AttributeError) as exc:
-    raise DataError(f"{path} 的 entities、secrets 或 threads 格式不對：每一項都要有 id") from exc
+    raise DataError(f"{source} 的 entities、secrets 或 threads 格式不對：每一項都要有 id") from exc
   return World(entities=entities, secrets=secrets, threads=threads)
 
 
@@ -116,17 +120,34 @@ def loadDecisions(path: Path) -> list[dict]:
 
 def loadProject(planPath: Path, priorPaths: list[Path]) -> tuple[Project | None, list[Finding]]:
   plan = loadJson(planPath)
-  errors = schemaErrors(plan, PLAN_SCHEMA)
-  if errors:
-    return None, [Finding("PLAN001", "", 0, f"{planPath.name}：{line}") for line in errors]
-  priorNodes: list[dict] = []
+  if schemaErrors(plan, PLAN_SCHEMA):
+    return buildProject(plan, [], {}, [], planPath.name)
+  priorPlans = []
   for priorPath in priorPaths:
     prior = loadJson(priorPath)
     priorErrors = schemaErrors(prior, PLAN_SCHEMA)
     if priorErrors:
       raise DataError(f"前面的卷 {priorPath} 格式不對，請先單獨檢查它：" + "；".join(priorErrors))
-    priorNodes.extend(prior["chapters"])
+    priorPlans.append(prior)
   folder = planPath.parent
+  # 指令的錯誤訊息要帶檔案路徑，所以前幾卷與設定庫在這裡讀檔驗證，不交給 buildProject
   world = loadWorld(folder / plan["world"])
   decisions = loadDecisions(folder / plan["decisions"])
+  priorNodes = [node for prior in priorPlans for node in prior["chapters"]]
+  return Project(nodes=plan["chapters"], priorNodes=priorNodes, world=world, decisions=decisions), []
+
+
+def buildProject(
+  plan: Any, priorPlans: list[Any], worldData: Any, decisions: list[dict], source: str,
+) -> tuple[Project | None, list[Finding]]:
+  errors = schemaErrors(plan, PLAN_SCHEMA)
+  if errors:
+    return None, [Finding("PLAN001", "", 0, f"{source}：{line}") for line in errors]
+  priorNodes: list[dict] = []
+  for index, prior in enumerate(priorPlans, start=1):
+    priorErrors = schemaErrors(prior, PLAN_SCHEMA)
+    if priorErrors:
+      raise DataError(f"前面的第 {index} 份結構檔格式不對，請先單獨檢查它：" + "；".join(priorErrors))
+    priorNodes.extend(prior["chapters"])
+  world = parseWorld(worldData, "world")
   return Project(nodes=plan["chapters"], priorNodes=priorNodes, world=world, decisions=decisions), []

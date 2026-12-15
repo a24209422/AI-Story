@@ -26,12 +26,15 @@ def toDict(finding: Finding, severity: str) -> dict:
   return {"code": finding.code, "node": finding.node, "chapter": finding.chapter, "severity": severity, "message": finding.message}
 
 
-def formatJson(result: LintResult) -> str:
-  data = {
+def resultToDict(result: LintResult) -> dict:
+  return {
     "errors": len(result.errors),
     "warnings": len(result.warnings),
     "accepted": len(result.accepted),
     "findings": [toDict(f, ERROR) for f in result.errors] + [toDict(f, WARNING) for f in result.warnings],
     "accepted_findings": [toDict(f, WARNING) for f in result.accepted],
   }
-  return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def formatJson(result: LintResult) -> str:
+  return json.dumps(resultToDict(result), ensure_ascii=False, indent=2)
