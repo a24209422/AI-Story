@@ -6,7 +6,6 @@ import secrets
 from pathlib import Path
 
 import pytest
-import yaml
 
 pytest.importorskip("fastapi")
 
@@ -74,7 +73,7 @@ def setupWorkWithDecision(client, headers) -> str:
 
 
 def setupFogHarbor(client, headers) -> str:
-  world = yaml.safe_load((FOG_HARBOR / "world.yaml").read_text(encoding="utf-8"))
+  world = json.loads((FOG_HARBOR / "world.json").read_text(encoding="utf-8"))
   workId = createWork(client, headers, world=world)
   decisions = json.loads((FOG_HARBOR / "decisions.json").read_text(encoding="utf-8"))["decisions"]
   for decision in decisions:

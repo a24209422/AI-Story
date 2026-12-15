@@ -1,0 +1,45 @@
+{
+  "entities": [
+    {
+      "id": "c-shen",
+      "type": "角色",
+      "name": "沈青",
+      "main": true
+    },
+    {
+      "id": "c-he",
+      "type": "角色",
+      "name": "阿禾"
+    },
+    {
+      "id": "i-watch",
+      "type": "物品",
+      "name": "舊懷錶"
+    },
+    {
+      "id": "i-pass",
+      "type": "物品",
+      "name": "通行證"
+    },
+    {
+      "id": "l-office",
+      "type": "地點",
+      "name": "帳房"
+    }
+  ],
+  "secrets": [
+    {
+      "id": "s-forged",
+      "text": "債主手上的帳本是偽造的",
+      "known_by": []
+    }
+  ],
+  "threads": [
+    {
+      "id": "t-watch",
+      "text": "懷錶在有人說謊時會停",
+      "status": "未回收",
+      "payoff_chapter": 4
+    }
+  ]
+}
