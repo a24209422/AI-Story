@@ -4,13 +4,14 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...loader import DataError, parseWorld
 from ..auth import currentUser
 from ..db import getSession
 from ..errors import ApiError
-from ..models import User, Work, utcNow
+from ..models import User, Volume, Work, utcNow
 from ..ownership import getOwnedWork
 from ..payloads import WorkCreate, WorkOut, WorldUpdate
 
@@ -24,10 +25,16 @@ def checkWorld(world: dict[str, Any]) -> None:
     raise ApiError(422, "validation_failed", "設定庫格式不對", [str(exc)]) from exc
 
 
+def volumeSummary(session: Session, work: Work, volume: Volume) -> dict:
+  return {"number": volume.number, "version": volume.version, "last_lint": None}
+
+
 def workToDict(session: Session, work: Work) -> dict:
+  volumes = session.scalars(select(Volume).where(Volume.work_id == work.id).order_by(Volume.number))
   return {
     "id": work.id, "title": work.title, "world": work.world,
-    "created_at": work.created_at, "updated_at": work.updated_at, "volumes": [],
+    "created_at": work.created_at, "updated_at": work.updated_at,
+    "volumes": [volumeSummary(session, work, volume) for volume in volumes],
   }
 
 

@@ -62,3 +62,10 @@ class DecisionOut(BaseModel):
   text: str
   date: str
   accepts: list[AcceptItem]
+
+
+class VolumeOut(BaseModel):
+  number: int
+  version: int
+  plan: dict[str, Any]
+  updated_at: datetime

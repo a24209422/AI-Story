@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from .db import createSessionFactory, defaultDatabaseUrl
 from .errors import installErrorHandlers
 from .middleware import installMiddleware
-from .routers import decisions, works
+from .routers import decisions, volumes, works
 
 
 def createApp(databaseUrl: str | None = None) -> FastAPI:
@@ -17,4 +17,5 @@ def createApp(databaseUrl: str | None = None) -> FastAPI:
   installMiddleware(app)
   app.include_router(works.router)
   app.include_router(decisions.router)
+  app.include_router(volumes.router)
   return app
