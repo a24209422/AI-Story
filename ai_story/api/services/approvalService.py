@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 
@@ -50,6 +51,12 @@ def approveNode(session: Session, work: Work, volumeNumber: int, nodeId: str, te
       volumeOfNode[id(node)] = number
       (priorNodes if number < volumeNumber else nodes).append(node)
   project = Project(nodes=nodes, priorNodes=priorNodes, world=parseWorld(work.world, "world"), decisions=workDecisions(session, work))
+
+  # 同意的判斷以節點代號為鍵；代號重複時會把不同節點的狀態混在一起，可能連帶改掉需要同意的節點
+  counts = Counter(node["id"] for node in project.allNodes)
+  duplicates = sorted(nodeId for nodeId, count in counts.items() if count > 1)
+  if duplicates:
+    raise ApiError(409, "conflict", f"節點代號重複（{'、'.join(duplicates)}），請先修正再同意")
 
   target = next((node for node in plans[volumeNumber]["chapters"] if node["id"] == nodeId), None)
   if target is None:

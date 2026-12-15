@@ -137,3 +137,18 @@ def test_failureRollsBack(client, alice, monkeypatch):
   assert decisionCount(client, workId, alice) == 1
   assert client.get(f"/works/{workId}/volumes/1", headers=alice).json()["version"] == 1
   assert nodeOf(client, workId, alice, "n-3")["approved"] is False
+
+
+def test_duplicateNodeIdsRejected(client, alice):
+  # 不同卷用了相同代號時，同意的判斷會混在一起，可能把需要同意的節點連帶改掉，先擋下
+  workId = setupWorkWithDecision(client, alice)
+  client.put(f"/works/{workId}/volumes/1", json=makePlan([makeNode(3, "n-3", basis=PROPOSAL, approved=False)]), headers=alice)
+  client.put(f"/works/{workId}/volumes/2", json=makePlan([
+    makeNode(6, "n-6", basis=PROPOSAL, approved=False),
+    derived(8, "n-3", "n-6"),
+  ]), headers=alice)
+  response = approve(client, workId, alice, "n-3")
+  assert response.status_code == 409
+  assert "n-3" in response.json()["error"]["message"]
+  assert decisionCount(client, workId, alice) == 1
+  assert nodeOf(client, workId, alice, "n-3", number=2)["approved"] is False

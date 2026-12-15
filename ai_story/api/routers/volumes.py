@@ -23,7 +23,8 @@ from ..services.lintService import lintRunToDict, runVolumeLint
 
 router = APIRouter(tags=["卷"])
 
-VolumeNumber = Path(ge=1, description="卷號，1 以上的整數")
+# 上限擋掉超過 SQLite 整數範圍的卷號，否則查詢時會變成 500
+VolumeNumber = Path(ge=1, le=10_000, description="卷號，1～10000 的整數")
 
 
 def volumeToDict(volume: Volume) -> dict:

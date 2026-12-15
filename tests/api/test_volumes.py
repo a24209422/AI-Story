@@ -74,3 +74,11 @@ def test_workShowsVolumes(client, alice):
   client.put(f"/works/{workId}/volumes/1", json=fogPlan(), headers=alice)
   volumes = client.get(f"/works/{workId}", headers=alice).json()["volumes"]
   assert volumes == [{"number": 1, "version": 1, "last_lint": None}]
+
+
+def test_hugeVolumeNumberIs422(client, alice):
+  workId = createWork(client, alice)
+  for number in ("10001", "100000000000000000000"):
+    response = client.get(f"/works/{workId}/volumes/{number}", headers=alice)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_failed"

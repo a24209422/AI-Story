@@ -116,3 +116,9 @@ def test_requestLogReachesServerConsole(app):
   logger = logging.getLogger("ai_story.api")
   assert logger.isEnabledFor(logging.INFO)
   assert logger.handlers
+
+
+def test_databaseErrorsHideParameters(app):
+  # 資料庫例外會寫進伺服器日誌；參數裡可能有作者原話，不能跟著印出來
+  with app.state.sessionFactory() as session:
+    assert session.get_bind().hide_parameters is True
