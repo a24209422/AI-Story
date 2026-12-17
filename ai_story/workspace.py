@@ -29,7 +29,9 @@ class Workspace:
     return [node for prior in self.priorPlans for node in prior["chapters"]]
 
   def project(self, chapters: list[dict]) -> Project:
-    return Project(nodes=chapters, priorNodes=self.priorNodes, world=self.world, decisions=self.decisions)
+    return Project(
+      nodes=chapters, priorNodes=self.priorNodes, world=self.world, decisions=self.decisions, worldData=self.worldData,
+    )
 
   def firstChapter(self) -> int:
     return max((node["chapter"] for node in self.priorNodes), default=0) + 1
