@@ -46,6 +46,9 @@ class ReviewStore:
     entry = self.answers.get(question.key)
     if entry is None or entry["hash"] != question.hash:
       return None
+    # 答案檔允許作者手改，改壞的答案當作沒問過，下次重問，不讓拼錯的值被當成通過
+    if checkAnswer(question, entry["answer"]) is not None:
+      return None
     return entry["answer"]
 
 

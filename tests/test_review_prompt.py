@@ -23,6 +23,12 @@ def questions(planPath: Path):
   return buildQuestions(project)
 
 
+def validAnswer(question) -> dict:
+  if question.code == "SEM001":
+    return {"question": question.key, "candidates": [{"id": c, "status": "irrelevant", "reason": "無關"} for c in question.candidateIds]}
+  return {"question": question.key, "verdict": "unknown", "reason": "資料不足"}
+
+
 def editPlan(planPath: Path, change) -> None:
   plan = json.loads(planPath.read_text(encoding="utf-8"))
   change(plan)
@@ -98,7 +104,7 @@ def test_skipsAnswered(tmp_path):
   planPath = folder / "vol1.json"
   first = questions(planPath)[0]
   store = loadStore(planPath, [])
-  store.answers = {first.key: {"hash": first.hash, "answer": {}}}
+  store.answers = {first.key: {"hash": first.hash, "answer": validAnswer(first)}}
   saveStore(store)
   assert main(["review-prompt", str(planPath), "-o", str(folder / "review.md")]) == 0
   text = (folder / "review.md").read_text(encoding="utf-8")
@@ -109,7 +115,7 @@ def test_allAnswered(tmp_path, capsys):
   folder = copyExample(tmp_path)
   planPath = folder / "vol1.json"
   store = loadStore(planPath, [])
-  store.answers = {q.key: {"hash": q.hash, "answer": {}} for q in questions(planPath)}
+  store.answers = {q.key: {"hash": q.hash, "answer": validAnswer(q)} for q in questions(planPath)}
   saveStore(store)
   assert main(["review-prompt", str(planPath), "-o", str(folder / "review.md")]) == 0
   assert "語意檢查都問過了" in capsys.readouterr().out

@@ -125,3 +125,13 @@ def test_lintReportsUnreviewed(tmp_path, capsys):
   (folder / "vol1.review.json").unlink()
   assert main(["lint", str(folder / "vol1.json"), "--gate"]) == 1
   assert "SEM000 錯誤" in capsys.readouterr().out
+
+
+def test_handBrokenAnswerNoTraceback(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  path = folder / "vol1.review.json"
+  data = json.loads(path.read_text(encoding="utf-8"))
+  data["answers"]["n-3.choices[0]"]["answer"] = {}
+  path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+  assert main(["lint", str(folder / "vol1.json"), "--gate"]) == 1
+  assert "SEM000 錯誤" in capsys.readouterr().out

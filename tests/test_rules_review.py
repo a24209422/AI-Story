@@ -210,3 +210,21 @@ def test_parseAcceptSem000Refused():
   from ai_story.decisions import parseAccept
   with pytest.raises(ValueError):
     parseAccept("SEM000@n-5")
+
+
+@pytest.mark.parametrize("broken", [
+  {"question": "n-2.choices[0]"},
+  {"question": "n-2.choices[0]", "verdict": "unknown"},
+  {"question": "n-2.choices[0]", "verdict": "not_suported", "reason": "拼錯"},
+])
+def test_handBrokenChoiceAnswerTreatedAsUnanswered(broken):
+  project = makeReviewProject(resolutions=(), choices=1)
+  findings, pending = reviewFindings(project, storeWith(project, broken))
+  assert [f.code for f in findings] == ["SEM000"] and pending == []
+
+
+def test_handBrokenResolutionAnswerTreatedAsUnanswered():
+  project = makeReviewProject()
+  broken = {"question": "n-2.resolutions[0]", "candidates": "全部無關"}
+  findings, _ = reviewFindings(project, storeWith(project, broken))
+  assert [f.code for f in findings] == ["SEM000"]
