@@ -1,6 +1,6 @@
 # ai_story
 
-先寫 JSON 的故事結構檔，用固定規則檢查，通過後才生成大綱、幕綱。lint 不呼叫 LLM，同樣的輸入永遠得到同樣的結果。
+先寫 JSON 的故事結構檔，用固定規則檢查，AI 提出的劇情要經過作者同意才能放行。lint 不呼叫 LLM，同樣的輸入永遠得到同樣的結果。通過檢查後生成大綱、幕綱是下一步，目前尚未實作。
 
 設計規格：[docs/superpowers/specs/2026-12-15-plan-json-design.md](docs/superpowers/specs/2026-12-15-plan-json-design.md)
 
@@ -68,25 +68,49 @@ uvicorn ai_story.api.main:createApp --factory
 
 ### 正常操作
 
-| 步驟 | 請求 | 預期結果 |
-|---|---|---|
-| 1 | `POST /works`，本文 `{"title": "霧港帳本", "world": <examples/fog-harbor/world.json 的內容>}` | 201，記下回應的 `id`（以下稱 workId） |
-| 2 | `POST /works/{workId}/decisions` 三次，`text` 依序是 `examples/fog-harbor/decisions.json` 的三條原話 | 201，代號依序 `d-1`、`d-2`、`d-3` |
-| 3 | `PUT /works/{workId}/volumes/1`，本文貼上 `examples/fog-harbor/vol1.json` 整份 | 201，`version` 是 1 |
-| 4 | `POST /works/{workId}/volumes/1/lint`，本文 `{"gate": true}` | 201，`result.errors` 是 1，那一條是第 3 章 `n-3` 的 `PLAN005`（AI 提案未經作者同意） |
-| 5 | `POST /works/{workId}/volumes/1/nodes/n-3/approve`，本文 `{"text": "第三章沈青把通行證給阿禾，我同意"}` | 200，`decision.id` 是 `d-4`，`node.approved` 是 true |
-| 6 | 再做一次步驟 4 | 201，`result.errors` 是 0 |
-| 7 | `GET /works/{workId}/volumes/1/lint-runs` | 200，兩筆紀錄，新的在前 |
+「實際結果」是 2026-12-17 在本機啟動 uvicorn、照下表逐一送出請求的結果（Python 3.13.1）。
+
+| 步驟 | 請求 | 預期結果 | 實際結果 |
+|---|---|---|---|
+| 1 | `POST /works`，本文 `{"title": "霧港帳本", "world": <examples/fog-harbor/world.json 的內容>}` | 201，記下回應的 `id`（以下稱 workId） | 201，回應有 `id` |
+| 2 | `POST /works/{workId}/decisions` 三次，`text` 依序是 `examples/fog-harbor/decisions.json` 的三條原話 | 201，代號依序 `d-1`、`d-2`、`d-3` | 201 三次，代號 `d-1`、`d-2`、`d-3` |
+| 3 | `PUT /works/{workId}/volumes/1`，本文貼上 `examples/fog-harbor/vol1.json` 整份 | 201，`version` 是 1 | 201，`version` 是 1 |
+| 4 | `POST /works/{workId}/volumes/1/lint`，本文 `{"gate": true}` | 201，`result.errors` 是 1，那一條是第 3 章 `n-3` 的 `PLAN005`（AI 提案未經作者同意） | 201，`errors` 是 1，`PLAN005`，節點 `n-3` |
+| 5 | `POST /works/{workId}/volumes/1/nodes/n-3/approve`，本文 `{"text": "第三章沈青把通行證給阿禾，我同意"}` | 200，`decision.id` 是 `d-4`，`node.approved` 是 true | 200，`d-4`，`approved` 是 true |
+| 6 | 再做一次步驟 4 | 201，`result.errors` 是 0 | 201，`errors` 是 0 |
+| 7 | `GET /works/{workId}/volumes/1/lint-runs` | 200，兩筆紀錄，新的在前 | 200，兩筆，新的在前 |
 
 ### 異常操作
 
-| 操作 | 預期結果 |
+| 操作 | 預期結果 | 實際結果 |
+|---|---|---|
+| Authorize 換成作者乙的 token，`GET /works/{workId}`（作者甲的作品） | 404 `not_found`，和作品不存在時的回應完全相同 | 404 `not_found`；除了請求編號，和查不存在的作品時的回應相同 |
+| 上傳卷之前刪掉某一章的 `basis` | 422 `validation_failed`，`details` 列出缺的欄位 | 422 `validation_failed`，`details` 是 `chapters/0: 'basis' is a required property`；之後讀那一卷是 404，沒有寫入 |
+| 步驟 2 帶 `Idempotency-Key: demo-1` 標頭送兩次相同內容 | 第一次 201、第二次 200 且內容相同；決定只多一條 | 第一次 201、第二次 200，代號相同；決定只多一條 |
+| 同一個 `Idempotency-Key` 改內容再送 | 409 `conflict` | 409 `conflict` |
+| 不帶 token 打任何路徑 | 401 `unauthorized` | 401 `unauthorized`（以 `GET /works/{workId}` 測試） |
+
+### 哪些真的可用、哪些是模擬
+
+| 項目 | 狀態 |
 |---|---|
-| Authorize 換成作者乙的 token，`GET /works/{workId}`（作者甲的作品） | 404 `not_found`，和作品不存在時的回應完全相同 |
-| 步驟 3 上傳前刪掉某一章的 `basis` | 422 `validation_failed`，`details` 列出缺的欄位 |
-| 步驟 2 帶 `Idempotency-Key: demo-1` 標頭送兩次相同內容 | 第一次 201、第二次 200 且內容相同；決定只多一條 |
-| 同一個 `Idempotency-Key` 改內容再送 | 409 `conflict` |
-| 不帶 token 打任何路徑 | 401 `unauthorized` |
+| lint 規則、作者決定、同意節點（含連帶放行）、跨卷檢查 | 真的可用，指令與 API 共用同一份規則 |
+| API、SQLite 資料庫、資安防護 | 真的可用，見 [docs/security-record.md](docs/security-record.md) |
+| 帳號 | 模擬：只有 seed 建立的兩個測試帳號，沒有註冊、登入與密碼 |
+| 結構檔的來源 | 模擬：設計上由 LLM 依作者決定填寫，目前由人工準備（例如 `examples/` 裡的範例） |
+| LLM 填結構檔、lint 有錯誤時退回重寫、生成大綱與幕綱 | 尚未實作，是下一步（規格：[fill-loop](docs/superpowers/specs/2026-12-15-fill-loop-design.md)） |
+
+已知限制：沒有速率限制；token 不會過期也不能撤銷；同一部作品同時送多個寫入請求沒有加鎖；SQLite 只適合單機展示。詳見資安紀錄。
+
+## 來源與本次貢獻
+
+| 部分 | 來源 |
+|---|---|
+| lint 核心：結構檔格式、15 條規則、`ai-story lint`／`decide` 指令（commit `46bcfeb`～`0134755`） | 既有個人作品。欄位與列舉值參考作者另一個專案 AI_Novel_Writing，程式碼不共用 |
+| API、資料模型、身分驗證、資安防護與測試、資安紀錄、本 README 的驗收紀錄（commit `1e56f71` 之後） | 本次初試製作 |
+| 為了讓 API 使用而對 lint 核心做的拆分（`buildProject`、`parseWorld` 等，指令行為不變） | 本次初試製作 |
+
+**AI 的角色**：使用 Claude Code。作者提出需求與取捨，AI 起草設計規格與實作計畫，作者審閱後定案；程式與測試由 AI 依計畫分段實作，每段完成後跑完整測試並做審查，作者驗收。設計規格與計畫在 `docs/superpowers/`。
 
 ## 測試
 
