@@ -216,7 +216,8 @@ users 1 ── * works 1 ── * decisions
 
 | 部分 | 來源 |
 |---|---|
-| lint 核心：結構檔格式、15 條規則、`ai-story lint`／`decide` 指令（commit `46bcfeb`～`0134755`） | 既有個人作品。欄位與列舉值參考作者另一個專案 AI_Novel_Writing，程式碼不共用 |
+| lint 核心：結構檔格式、15 條規則、`ai-story lint`／`decide` 指令（commit `46bcfeb`～`0134755`） | 本次初試製作：看到題目後才設計與實作，為什麼改成「先寫結構檔、再用固定規則檢查」見 [AI 使用紀錄](docs/ai-usage-record.md)第 3 段 |
+| 參考的既有個人作品：AI_Novel_Writing | 參考它的欄位與列舉值、`world.yaml` 格式，以及劇情語意檢查的判斷規則；程式碼不共用，ai_story 不 import 它 |
 | API、資料模型、身分驗證、資安防護與測試、資安紀錄、本 README 的驗收紀錄（commit `1e56f71` 之後） | 本次初試製作 |
 | 為了讓 API 使用而對 lint 核心做的拆分（`buildProject`、`parseWorld` 等，指令行為不變） | 本次初試製作 |
 | 半自動請 LLM 填結構檔：`ai-story prompt`／`import` 指令（commit `3026f8f`） | 本次初試製作 |
