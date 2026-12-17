@@ -1,0 +1,176 @@
+{
+  "schema": "plan/1",
+  "title": "青燈渡 第一卷",
+  "world": "world.yaml",
+  "decisions": "decisions.json",
+  "chapters": [
+    {
+      "chapter": 1,
+      "id": "n-1",
+      "summary": "林硯整理師父遺物時拿到青燈",
+      "basis": { "kind": "作者", "refs": ["d-1"] },
+      "approved": true,
+      "changes": [
+        { "kind": "物品", "entity": "i-lamp", "detail": "青燈到了林硯手上" }
+      ],
+      "arc": [],
+      "cast": [
+        { "who": "c-lin", "where": "" }
+      ],
+      "introduces": ["i-lamp"],
+      "abilities_used": [],
+      "learns": [],
+      "acts_on": [],
+      "state_changes": [
+        { "entity": "i-lamp", "change": "取得", "detail": "" }
+      ],
+      "setups": ["t-lamp"],
+      "payoffs": [],
+      "choices": [],
+      "resolutions": [],
+      "time": { "after_days": -1, "lasts_days": 0 },
+      "deadline_refs": [],
+      "is_flashback": false
+    },
+    {
+      "chapter": 2,
+      "id": "n-2",
+      "summary": "蘇婉在後山洞府找到掌門的藥渣，發現掌門是被毒死的",
+      "basis": { "kind": "設定庫", "refs": ["s-poison"] },
+      "approved": true,
+      "changes": [
+        { "kind": "知識", "entity": "c-su", "detail": "知道掌門死於毒殺" }
+      ],
+      "arc": [],
+      "cast": [
+        { "who": "c-su", "where": "l-cave" }
+      ],
+      "introduces": [],
+      "abilities_used": [],
+      "learns": [
+        { "who": "c-su", "secret": "s-poison" }
+      ],
+      "acts_on": [],
+      "state_changes": [],
+      "setups": [],
+      "payoffs": [],
+      "choices": [],
+      "resolutions": [],
+      "time": { "after_days": 3, "lasts_days": 0 },
+      "deadline_refs": [],
+      "is_flashback": false
+    },
+    {
+      "chapter": 3,
+      "id": "n-3",
+      "summary": "蘇婉把真相告訴林硯後，被大長老滅口",
+      "basis": { "kind": "作者", "refs": ["d-2"] },
+      "approved": true,
+      "changes": [
+        { "kind": "身體", "entity": "c-su", "detail": "蘇婉身亡" },
+        { "kind": "知識", "entity": "c-lin", "detail": "林硯知道掌門死於毒殺" }
+      ],
+      "arc": [
+        { "character": "c-lin", "from": "只想守著師父的遺物過日子", "to": "決心查出掌門的死因" }
+      ],
+      "cast": [
+        { "who": "c-su", "where": "l-cave" },
+        { "who": "c-lin", "where": "l-cave" },
+        { "who": "c-elder", "where": "l-cave" }
+      ],
+      "introduces": [],
+      "abilities_used": [],
+      "learns": [
+        { "who": "c-lin", "secret": "s-poison" }
+      ],
+      "acts_on": [
+        { "who": "c-su", "secret": "s-poison" }
+      ],
+      "state_changes": [
+        { "entity": "c-su", "change": "死亡", "detail": "被大長老一掌震斷心脈" }
+      ],
+      "setups": [],
+      "payoffs": [],
+      "choices": [],
+      "resolutions": [],
+      "time": { "after_days": 1, "lasts_days": 0 },
+      "deadline_refs": [],
+      "is_flashback": false
+    },
+    {
+      "chapter": 4,
+      "id": "n-4",
+      "summary": "林硯偷走大長老的令牌，私闖藏經閣找下毒的證據",
+      "basis": { "kind": "AI提案", "refs": [] },
+      "approved": false,
+      "changes": [
+        { "kind": "物品", "entity": "i-token", "detail": "長老令牌被林硯偷走" },
+        { "kind": "位置", "entity": "c-lin", "detail": "進入藏經閣禁區" }
+      ],
+      "arc": [],
+      "cast": [
+        { "who": "c-lin", "where": "l-library" }
+      ],
+      "introduces": ["i-token"],
+      "abilities_used": [],
+      "learns": [],
+      "acts_on": [
+        { "who": "c-lin", "secret": "s-poison" }
+      ],
+      "state_changes": [
+        { "entity": "i-token", "change": "取得", "detail": "" }
+      ],
+      "setups": [],
+      "payoffs": [],
+      "choices": [
+        {
+          "who": "c-lin",
+          "kind": "違約",
+          "choice": "違反門規私闖藏經閣",
+          "cause_ref": "n-3",
+          "knows": ["s-poison"]
+        }
+      ],
+      "resolutions": [],
+      "time": { "after_days": 2, "lasts_days": 1 },
+      "deadline_refs": [],
+      "is_flashback": false
+    },
+    {
+      "chapter": 5,
+      "id": "n-5",
+      "summary": "宗門大會上青燈在大長老面前轉暗，林硯當眾指認兇手",
+      "basis": { "kind": "作者", "refs": ["d-3"] },
+      "approved": true,
+      "changes": [
+        { "kind": "地位", "entity": "c-elder", "detail": "大長老被當眾指認為兇手" }
+      ],
+      "arc": [],
+      "cast": [
+        { "who": "c-lin", "where": "l-hall" },
+        { "who": "c-elder", "where": "l-hall" }
+      ],
+      "introduces": [],
+      "abilities_used": [],
+      "learns": [],
+      "acts_on": [
+        { "who": "c-lin", "secret": "s-poison" }
+      ],
+      "state_changes": [],
+      "setups": [],
+      "payoffs": ["t-lamp"],
+      "choices": [],
+      "resolutions": [
+        {
+          "who": "c-lin",
+          "obstacle": "大長老否認下毒，眾人不信林硯",
+          "means": "i-lamp",
+          "setup_ref": "n-1"
+        }
+      ],
+      "time": { "after_days": 7, "lasts_days": 0 },
+      "deadline_refs": [],
+      "is_flashback": false
+    }
+  ]
+}

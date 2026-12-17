@@ -1,0 +1,14 @@
+# 示範用原創仙俠短篇：青燈渡
+entities:
+  - { id: c-lin, type: 角色, name: 林硯, main: true }
+  - { id: c-su, type: 角色, name: 蘇婉 }
+  - { id: c-elder, type: 角色, name: 大長老 }
+  - { id: i-lamp, type: 物品, name: 青燈 }
+  - { id: i-token, type: 物品, name: 長老令牌 }
+  - { id: l-cave, type: 地點, name: 後山洞府 }
+  - { id: l-library, type: 地點, name: 藏經閣 }
+  - { id: l-hall, type: 地點, name: 宗門大殿 }
+secrets:
+  - { id: s-poison, text: 掌門是被大長老下毒害死的, known_by: [c-elder] }
+threads:
+  - { id: t-lamp, text: 青燈遇到殺過同門的人會轉暗, status: 未回收, payoff_chapter: 5 }
