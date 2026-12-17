@@ -123,8 +123,8 @@ uvicorn ai_story.api.main:createApp --factory
 | lint 規則、作者決定、同意節點（含連帶放行）、跨卷檢查 | 真的可用，指令與 API 共用同一份規則 |
 | API、SQLite 資料庫、資安防護 | 真的可用，見 [docs/security-record.md](docs/security-record.md) |
 | 帳號 | 模擬：只有 seed 建立的兩個測試帳號，沒有註冊、登入與密碼 |
-| 結構檔的來源 | 模擬：設計上由 LLM 依作者決定填寫，目前由人工準備（例如 `examples/` 裡的範例） |
-| LLM 填結構檔、lint 有錯誤時退回重寫、生成大綱與幕綱 | 尚未實作，是下一步（規格：[fill-loop](docs/superpowers/specs/2026-12-15-fill-loop-design.md)） |
+| 結構檔的來源 | 半自動：`ai-story prompt` 產生 prompt，作者自己貼給 LLM，再用 `ai-story import` 匯入。指令可用且有自動測試，但還沒有記錄用真的 LLM 回覆跑一輪的實際結果；只有指令，沒有 API 端點。API 上傳的結構檔要先準備好（例如 `examples/` 裡的範例） |
+| 程式自動呼叫 LLM、lint 有錯誤時自動退回重寫、生成大綱與幕綱 | 尚未實作，是下一步（規格：[fill-loop](docs/superpowers/specs/2026-12-15-fill-loop-design.md)）；半自動版的 prompt 與匯入保護可以沿用 |
 
 已知限制：沒有速率限制；token 不會過期也不能撤銷；同一部作品同時送多個寫入請求沒有加鎖；SQLite 只適合單機展示。詳見資安紀錄。
 
@@ -135,6 +135,7 @@ uvicorn ai_story.api.main:createApp --factory
 | lint 核心：結構檔格式、15 條規則、`ai-story lint`／`decide` 指令（commit `46bcfeb`～`0134755`） | 既有個人作品。欄位與列舉值參考作者另一個專案 AI_Novel_Writing，程式碼不共用 |
 | API、資料模型、身分驗證、資安防護與測試、資安紀錄、本 README 的驗收紀錄（commit `1e56f71` 之後） | 本次初試製作 |
 | 為了讓 API 使用而對 lint 核心做的拆分（`buildProject`、`parseWorld` 等，指令行為不變） | 本次初試製作 |
+| 半自動請 LLM 填結構檔：`ai-story prompt`／`import` 指令（commit `3026f8f`） | 本次初試製作 |
 
 **AI 的角色**：使用 Claude Code。作者提出需求與取捨，AI 起草設計規格與實作計畫，作者審閱後定案；程式與測試由 AI 依計畫分段實作，每段完成後跑完整測試並做審查，作者驗收。設計規格與計畫在 `docs/superpowers/`。代表性的提示詞、AI 出錯的例子與修正方式，見 [docs/ai-usage-record.md](docs/ai-usage-record.md)。
 
