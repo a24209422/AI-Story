@@ -82,15 +82,20 @@ def schemaErrors(data: Any, schema: Schema) -> list[str]:
 
 
 def loadWorld(path: Path) -> World:
+  data = readWorldData(path)
+  return parseWorld(data, str(path))
+
+
+def readWorldData(path: Path) -> Any:
+  # 產生 prompt 要用到名稱與說明，所以另外提供未整理的原始資料
   try:
-    data = yaml.safe_load(readText(path)) or {}
+    return yaml.safe_load(readText(path)) or {}
   except yaml.YAMLError as exc:
     # PyYAML 的預設訊息有好幾行，只取問題與行號，維持「讀檔失敗只印一行」
     mark = getattr(exc, "problem_mark", None)
     where = f"第 {mark.line + 1} 行，" if mark else ""
     problem = getattr(exc, "problem", None) or "格式不對"
     raise DataError(f"{path} 不是合法的 YAML：{where}{problem}") from exc
-  return parseWorld(data, str(path))
 
 
 def parseWorld(data: Any, source: str) -> World:

@@ -40,6 +40,32 @@ ai-story decide "作者原話" [--accept PLAN010@n-4 ...] [--file decisions.json
 
 印出新的決定代號（例如 `d-4`）。`--accept` 用來接受作者確認是故意的警告，只能接受 `PLAN010`、`PLAN011`、`PLAN012`、`PLAN020`、`PLAN021`、`PLAN040`、`PLAN041`。
 
+### 半自動請 LLM 填結構檔
+
+程式不呼叫 LLM：產生 prompt，由你貼給任何 LLM，再把回覆匯入。設計規格：[docs/superpowers/specs/2026-12-17-semi-auto-fill-design.md](docs/superpowers/specs/2026-12-17-semi-auto-fill-design.md)。
+
+```
+ai-story prompt vol1.json [--prior vol0.json ...] [--chapters N] [-o prompt.md]
+ai-story import reply.txt vol1.json [--prior vol0.json ...]
+```
+
+1. 先用 `ai-story decide` 記下想法，同一個資料夾要有 `world.yaml`。
+2. `prompt`：產生 prompt。結構檔還不存在時請 LLM 寫第一版；已存在且有錯誤時請它修正這些錯誤；沒有錯誤時請它補完或修改。
+3. 把 prompt 貼給 LLM，把整段回覆存成 `reply.txt`（前後有說明文字沒關係）。
+4. `import`：匯入並跑 lint。還有錯誤就回到第 2 步。
+
+匯入時的保護：
+
+- `schema`、`world`、`decisions` 由程式填，LLM 改不到要讀哪個檔案。
+- 改到或刪掉作者定案的節點（來源是作者的，或已經同意的），整份不寫入。和上一次匯入時一字不差的節點視為作者還沒審過，不算定案，LLM 下一輪可以修正；作者改過的才會鎖住。
+- LLM 自己把需要同意的節點標成已同意，`approved` 會被改回 `false`。
+- 寫入前把原本的結構檔和 LLM 的原始回覆存到 `vol1.fill/<時間>/`。
+
+限制：
+
+- LLM 把自己編的事標成「作者」並引用某條決定，程式擋不住（lint 不判斷文字內容）；審結構檔時要確認「作者」節點真的出自引用的那條決定。
+- 作者看過、同意某個節點卻沒有改任何字，下一輪 LLM 仍可以改它。要鎖住就改一個字，或用同意流程把決定代號加進 `refs`。
+
 ## 範例
 
 `examples/fog-harbor/` 是規格第 7 節的原創範例：
@@ -110,7 +136,7 @@ uvicorn ai_story.api.main:createApp --factory
 | API、資料模型、身分驗證、資安防護與測試、資安紀錄、本 README 的驗收紀錄（commit `1e56f71` 之後） | 本次初試製作 |
 | 為了讓 API 使用而對 lint 核心做的拆分（`buildProject`、`parseWorld` 等，指令行為不變） | 本次初試製作 |
 
-**AI 的角色**：使用 Claude Code。作者提出需求與取捨，AI 起草設計規格與實作計畫，作者審閱後定案；程式與測試由 AI 依計畫分段實作，每段完成後跑完整測試並做審查，作者驗收。設計規格與計畫在 `docs/superpowers/`。
+**AI 的角色**：使用 Claude Code。作者提出需求與取捨，AI 起草設計規格與實作計畫，作者審閱後定案；程式與測試由 AI 依計畫分段實作，每段完成後跑完整測試並做審查，作者驗收。設計規格與計畫在 `docs/superpowers/`。代表性的提示詞、AI 出錯的例子與修正方式，見 [docs/ai-usage-record.md](docs/ai-usage-record.md)。
 
 ## 測試
 

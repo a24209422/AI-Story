@@ -1,14 +1,16 @@
-"""ai-story 指令：lint 檢查結構檔、decide 記錄作者決定。"""
+"""ai-story 指令：lint 檢查結構檔、decide 記錄作者決定、prompt／import 半自動請 LLM 填結構檔。"""
 from __future__ import annotations
 
 import argparse
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from .decisions import addDecision, parseAccept
 from .lint import runLint, schemaResult
 from .loader import DataError, loadProject
+from .prompt import buildPrompt
+from .reply import importReply
 from .report import formatJson, formatText
 
 EXIT_OK = 0
@@ -30,6 +32,17 @@ def buildParser() -> argparse.ArgumentParser:
   decide.add_argument("text", help="作者原話")
   decide.add_argument("--accept", action="append", default=[], metavar="CODE@NODE", help="接受某條警告，例如 PLAN010@n-4")
   decide.add_argument("--file", type=Path, default=Path("decisions.json"), help="決定紀錄檔，預設目前資料夾的 decisions.json")
+
+  prompt = sub.add_parser("prompt", help="產生交給 LLM 寫或修正結構檔的 prompt")
+  prompt.add_argument("plan", type=Path, help="要寫的結構檔，例如 vol1.json；可以還不存在")
+  prompt.add_argument("--prior", type=Path, action="append", default=[], help="前面幾卷的結構檔，可以給多個")
+  prompt.add_argument("--chapters", type=int, help="本卷章數，不給就由 LLM 決定")
+  prompt.add_argument("-o", "--output", type=Path, help="把 prompt 存成檔案，不給就印在終端機")
+
+  importer = sub.add_parser("import", help="匯入 LLM 回覆的結構檔，並跑 lint")
+  importer.add_argument("reply", type=Path, help="存著 LLM 回覆的文字檔")
+  importer.add_argument("plan", type=Path, help="要寫入的結構檔，例如 vol1.json")
+  importer.add_argument("--prior", type=Path, action="append", default=[], help="前面幾卷的結構檔，可以給多個")
   return parser
 
 
@@ -55,10 +68,50 @@ def runDecideCommand(args: argparse.Namespace) -> int:
   return EXIT_OK
 
 
+def runPromptCommand(args: argparse.Namespace) -> int:
+  try:
+    text = buildPrompt(args.plan, args.prior, args.chapters)
+  except DataError as exc:
+    print(str(exc), file=sys.stderr)
+    return EXIT_DATA
+  if args.output is None:
+    print(text, end="")
+  else:
+    args.output.write_text(text, encoding="utf-8")
+    print(f"prompt 已存到 {args.output}")
+  return EXIT_OK
+
+
+def runImportCommand(args: argparse.Namespace) -> int:
+  try:
+    outcome = importReply(args.reply, args.plan, args.prior, datetime.now())
+  except DataError as exc:
+    print(str(exc), file=sys.stderr)
+    return EXIT_DATA
+  print(f"LLM 的原始回覆已備份到 {outcome.backupDir}")
+  if outcome.schemaErrors:
+    print("回覆的結構檔格式不對，沒有寫檔：")
+    print("\n".join(f"  {line}" for line in outcome.schemaErrors))
+    return EXIT_ERRORS
+  if outcome.violations:
+    print("回覆改到或刪掉了作者定案的節點，沒有寫檔：" + "、".join(outcome.violations))
+    return EXIT_ERRORS
+  if outcome.revoked:
+    print("這些節點需要作者同意，approved 已改回 false：" + "、".join(outcome.revoked))
+  print(f"已寫入 {args.plan}")
+  result = runLint(outcome.project, False)
+  print(formatText(result))
+  return EXIT_ERRORS if result.errors else EXIT_OK
+
+
 def main(argv: list[str]) -> int:
   args = buildParser().parse_args(argv)
   if args.command == "lint":
     return runLintCommand(args)
+  if args.command == "import":
+    return runImportCommand(args)
+  if args.command == "prompt":
+    return runPromptCommand(args)
   return runDecideCommand(args)
 
 
