@@ -21,7 +21,7 @@ ai-story lint vol2.json [--prior vol1.json ...] [--gate] [--format text|json]
 ```
 
 - `--prior`：前面幾卷，只當背景（秘密、死亡、伏筆、節點代號），它們本身的問題不報。
-- `--gate`：生成大綱前的閘門，AI 提案未同意（`PLAN005`）也算錯誤。
+- `--gate`：生成大綱前的閘門，AI 提案未同意（`PLAN005`）、劇情語意檢查還沒問過或答案已失效（`SEM000`）也算錯誤。
 - `--format json`：給程式讀的輸出。
 
 結束碼：
@@ -38,7 +38,7 @@ ai-story lint vol2.json [--prior vol1.json ...] [--gate] [--format text|json]
 ai-story decide "作者原話" [--accept PLAN010@n-4 ...] [--file decisions.json]
 ```
 
-印出新的決定代號（例如 `d-4`）。`--accept` 用來接受作者確認是故意的警告，只能接受 `PLAN010`、`PLAN011`、`PLAN012`、`PLAN020`、`PLAN021`、`PLAN040`、`PLAN041`。
+印出新的決定代號（例如 `d-4`）。`--accept` 用來接受作者確認是故意的警告，只能接受 `PLAN010`、`PLAN011`、`PLAN012`、`PLAN020`、`PLAN021`、`PLAN040`、`PLAN041`，以及劇情語意檢查的 `SEM001`、`SEM002`。
 
 ### 半自動請 LLM 填結構檔
 
@@ -66,6 +66,47 @@ ai-story import reply.txt vol1.json [--prior vol0.json ...]
 - LLM 把自己編的事標成「作者」並引用某條決定，程式擋不住（lint 不判斷文字內容）；審結構檔時要確認「作者」節點真的出自引用的那條決定。
 - 作者看過、同意某個節點卻沒有改任何字，下一輪 LLM 仍可以改它。要鎖住就改一個字，或用同意流程把決定代號加進 `refs`。
 
+### 劇情語意檢查
+
+lint 只看欄位，不判斷劇情合不合理。語意檢查把兩種劇情判斷題交給 LLM：每題只問一件具體的事、只附相關的兩三個節點，程式核對回答後存成答案檔，lint 再依答案檔報結果。程式不呼叫 LLM，和半自動填寫一樣由你貼給 LLM。設計規格：[docs/superpowers/specs/2026-12-17-plot-review-design.md](docs/superpowers/specs/2026-12-17-plot-review-design.md)。
+
+```
+ai-story review-prompt vol1.json [--prior vol0.json ...] [-o review.md]
+ai-story review-import review-reply.txt vol1.json [--prior vol0.json ...]
+```
+
+1. `ai-story lint vol1.json`：還有錯誤就先修，結構檔有錯誤時不出題。
+2. `review-prompt`：產生題目，一份最多 10 題。
+3. 把 prompt 貼給 LLM，把整段回覆存成 `review-reply.txt`。
+4. `review-import`：核對並匯入，印出收下幾題、作廢幾題與作廢原因。作廢的題目下次 `review-prompt` 會再問。
+5. `ai-story lint vol1.json`：一併列出語意檢查的結果。還有沒問的題目就回到第 2 步。
+
+兩種題型：
+
+| 代號 | 問什麼 | 附上的資料 |
+|---|---|---|
+| `SEM001` 解法太方便 | 每個 `resolutions`：角色用 `means` 解決困境的當下，手上是否有更直接、卻沒有被阻斷的辦法 | 解決困境的節點、`setup_ref` 指向的鋪墊節點，以及程式從前面章節整理出的候選手段（物品、能力、角色已知的秘密、在場的人；死亡的人與失去的物品不算） |
+| `SEM002` 選擇撐不住 | 每個 `choices`：憑原因節點加上角色當時知道的事，撐不撐得起這個選擇 | 做選擇的節點、`cause_ref` 指向的原因節點、`knows` 裡的秘密 |
+
+結果怎麼讀：
+
+- `SEM001`、`SEM002` 是警告。劇情判斷沒有標準答案，作者確認是故意的，可以用 `ai-story decide --accept SEM001@n-5` 接受。
+- `SEM000`：題目還沒問過，或答案已失效。平常是警告，`--gate` 時是錯誤，不能接受，只能把題目問完。
+- **待核對**：LLM 答「附上的資料不夠判斷」。不算警告也不擋閘門，lint 會列出 LLM 說缺了什麼，讓作者自己看一眼；通常是 `summary` 寫得太簡略。
+- LLM 的判斷要附上逐字引用，引用對不上附上的資料、或提到沒附上的代號，整題作廢。
+
+答案檔與重問：
+
+- 答案存在結構檔旁邊的 `vol1.review.json`，原始回覆備份在 `vol1.review/<時間>/`。lint 只讀答案檔，同一份結構檔、同一份答案檔，結果永遠相同。
+- 每題記著出題時附上的資料。改過附上的節點（例如改了 `summary`），那一題的答案就失效，報 `SEM000`，要重新問；只改 `basis` 或同意節點不會讓答案失效。
+- `--prior` 要跟答案檔一致：`review-prompt`、`review-import`、`lint` 三個指令給的 `--prior` 要和當初出題時相同，不同就報錯（結束碼 2）。要換前面幾卷，刪掉答案檔重新問。
+
+限制：
+
+- 判斷取決於 `summary` 寫得多細。一行摘要常常只能答「待核對」。
+- API 的 lint 不跑語意檢查，API 的閘門也不要求問過。API 若成為作者實際使用的入口，要另外做答案的儲存與上傳端點。
+- 「作者」節點是不是真的出自引用的那條決定，語意檢查也不問（見上一節的限制）。
+
 ## 範例
 
 `examples/fog-harbor/` 是規格第 7 節的原創範例：
@@ -74,7 +115,9 @@ ai-story import reply.txt vol1.json [--prior vol0.json ...]
 ai-story lint examples/fog-harbor/vol1.json
 ```
 
-應該看到第 3 章 `PLAN005` 一條警告（推導帶新選擇，需要作者同意），最後一行 `錯誤 0、警告 1、已接受 0`。加 `--gate` 時同一條變成錯誤，結束碼 1。
+應該看到第 3 章 `PLAN005` 一條警告（推導帶新選擇，需要作者同意）；「待核對」列出第 3 章的選擇，LLM 認為原因節點沒交代通行證怎麼幫到阿禾；最後一行 `錯誤 0、警告 1、已接受 0、待核對 1`。加 `--gate` 時 `PLAN005` 變成錯誤，結束碼 1。
+
+兩個範例（`fog-harbor`、`qingdeng`）都附了答案檔 `vol1.review.json`，是把 `review-prompt` 產生的題目交給 Claude Sonnet 5.5 實際回答、再用 `review-import` 匯入的結果；題目與原始回覆在 [docs/demo/review/](docs/demo/review/)。
 
 ## API
 
@@ -124,6 +167,7 @@ uvicorn ai_story.api.main:createApp --factory
 | API、SQLite 資料庫、資安防護 | 真的可用，見 [docs/security-record.md](docs/security-record.md) |
 | 帳號 | 模擬：只有 seed 建立的兩個測試帳號，沒有註冊、登入與密碼 |
 | 結構檔的來源 | 半自動：`ai-story prompt` 產生 prompt，作者自己貼給 LLM，再用 `ai-story import` 匯入。指令可用且有自動測試；已用 Claude 的回覆實際跑過一輪，見 [docs/demo.md](docs/demo.md) 第 4 段。只有指令，沒有 API 端點。API 上傳的結構檔要先準備好（例如 `examples/` 裡的範例） |
+| 劇情語意檢查 | 只有指令：`ai-story review-prompt`／`review-import`，lint 讀答案檔報結果。指令可用且有自動測試；範例的答案檔是 Claude Sonnet 5.5 實際回答的，見 [docs/demo/review/](docs/demo/review/)。API 不跑語意檢查 |
 | 程式自動呼叫 LLM、lint 有錯誤時自動退回重寫、生成大綱與幕綱 | 尚未實作，是下一步（規格：[fill-loop](docs/superpowers/specs/2026-12-15-fill-loop-design.md)）；半自動版的 prompt 與匯入保護可以沿用 |
 
 已知限制：沒有速率限制；token 不會過期也不能撤銷；同一部作品同時送多個寫入請求沒有加鎖；SQLite 只適合單機展示。詳見資安紀錄。
@@ -136,6 +180,7 @@ uvicorn ai_story.api.main:createApp --factory
 | API、資料模型、身分驗證、資安防護與測試、資安紀錄、本 README 的驗收紀錄（commit `1e56f71` 之後） | 本次初試製作 |
 | 為了讓 API 使用而對 lint 核心做的拆分（`buildProject`、`parseWorld` 等，指令行為不變） | 本次初試製作 |
 | 半自動請 LLM 填結構檔：`ai-story prompt`／`import` 指令（commit `3026f8f`） | 本次初試製作 |
+| 劇情語意檢查：`ai-story review-prompt`／`review-import` 指令（`plot-review` 分支） | 本次初試製作 |
 
 **AI 的角色**：使用 Claude Code。作者提出需求與取捨，AI 起草設計規格與實作計畫，作者審閱後定案；程式與測試由 AI 依計畫分段實作，每段完成後跑完整測試並做審查，作者驗收。設計規格與計畫在 `docs/superpowers/`。代表性的提示詞、AI 出錯的例子與修正方式，見 [docs/ai-usage-record.md](docs/ai-usage-record.md)。
 

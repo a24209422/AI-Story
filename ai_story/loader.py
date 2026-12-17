@@ -33,6 +33,8 @@ class Project:
   priorNodes: list[dict]
   world: World
   decisions: list[dict] = field(default_factory=list)
+  # 語意檢查出題要用名稱與秘密說明，World 只留了代號
+  worldData: dict = field(default_factory=dict)
 
   @property
   def allNodes(self) -> list[dict]:
@@ -136,10 +138,13 @@ def loadProject(planPath: Path, priorPaths: list[Path]) -> tuple[Project | None,
     priorPlans.append(prior)
   folder = planPath.parent
   # 指令的錯誤訊息要帶檔案路徑，所以前幾卷與設定庫在這裡讀檔驗證，不交給 buildProject
-  world = loadWorld(folder / plan["world"])
+  worldPath = folder / plan["world"]
+  worldData = readWorldData(worldPath)
+  world = parseWorld(worldData, str(worldPath))
   decisions = loadDecisions(folder / plan["decisions"])
   priorNodes = [node for prior in priorPlans for node in prior["chapters"]]
-  return Project(nodes=plan["chapters"], priorNodes=priorNodes, world=world, decisions=decisions), []
+  project = Project(nodes=plan["chapters"], priorNodes=priorNodes, world=world, decisions=decisions, worldData=worldData)
+  return project, []
 
 
 def buildProject(

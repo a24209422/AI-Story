@@ -2,6 +2,8 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
+
 from ai_story.cli import main
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "fog-harbor"
@@ -17,7 +19,8 @@ def test_exampleDraft(capsys):
   assert main(["lint", str(EXAMPLE / "vol1.json")]) == 0
   out = capsys.readouterr().out
   assert "第3章 n-3 PLAN005 警告" in out
-  assert out.splitlines()[-1] == "錯誤 0、警告 1、已接受 0"
+  assert "n-3.choices[0]" in out
+  assert out.splitlines()[-1] == "錯誤 0、警告 1、已接受 0、待核對 1"
 
 
 def test_exampleGateBlocks(capsys):
@@ -37,7 +40,19 @@ def test_exampleAfterApprovalPasses(tmp_path, capsys):
   plan["chapters"][2]["basis"]["refs"].append(newId)
   planPath.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
   assert main(["lint", str(planPath), "--gate"]) == 0
-  assert capsys.readouterr().out.splitlines()[-1] == "錯誤 0、警告 0、已接受 0"
+  # 同意只改 approved 與 basis，語意答案不會失效
+  assert capsys.readouterr().out.splitlines()[-1] == "錯誤 0、警告 0、已接受 0、待核對 1"
+
+
+def test_editedNodeNeedsReviewAgain(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  planPath = folder / "vol1.json"
+  plan = json.loads(planPath.read_text(encoding="utf-8"))
+  plan["chapters"][2]["summary"] += "，頭也不回"
+  planPath.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+  assert main(["lint", str(planPath), "--gate", "--format", "json"]) == 1
+  data = json.loads(capsys.readouterr().out)
+  assert [f["code"] for f in data["findings"]] == ["PLAN005", "SEM000"]
 
 
 def test_priorVolume(tmp_path, capsys):
@@ -86,3 +101,37 @@ def test_decideRejectsPlan005(tmp_path, capsys):
   assert main(["decide", "x", "--accept", "PLAN005@n-3", "--file", str(tmp_path / "d.json")]) == 2
   assert "PLAN005" in capsys.readouterr().err
   assert not (tmp_path / "d.json").exists()
+
+
+def test_lintBadReviewFileExit2(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  (folder / "vol1.review.json").write_text('{"schema": "review/1", "prior": [], "asked": {}, "answers": []}', encoding="utf-8")
+  assert main(["lint", str(folder / "vol1.json")]) == 2
+  err = capsys.readouterr().err
+  assert "vol1.review.json" in err and "Traceback" not in err
+
+
+def test_lintPriorMismatchExit2(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  (folder / "vol1.review.json").write_text(
+    '{"schema": "review/1", "prior": ["vol0.json"], "asked": {}, "answers": {}}', encoding="utf-8",
+  )
+  assert main(["lint", str(folder / "vol1.json")]) == 2
+  assert "--prior vol0.json" in capsys.readouterr().err
+
+
+def test_lintReportsUnreviewed(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  (folder / "vol1.review.json").unlink()
+  assert main(["lint", str(folder / "vol1.json"), "--gate"]) == 1
+  assert "SEM000 錯誤" in capsys.readouterr().out
+
+
+def test_handBrokenAnswerNoTraceback(tmp_path, capsys):
+  folder = copyExample(tmp_path)
+  path = folder / "vol1.review.json"
+  data = json.loads(path.read_text(encoding="utf-8"))
+  data["answers"]["n-3.choices[0]"]["answer"] = {}
+  path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+  assert main(["lint", str(folder / "vol1.json"), "--gate"]) == 1
+  assert "SEM000 錯誤" in capsys.readouterr().out

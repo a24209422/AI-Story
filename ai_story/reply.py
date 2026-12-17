@@ -43,8 +43,7 @@ def extractJson(text: str) -> dict:
   raise DataError("LLM 的回覆裡找不到完整的 JSON 物件，請確認回覆有整份結構檔")
 
 
-def makeBackup(planPath: Path, replyText: str, now: datetime) -> Path:
-  root = fillRoot(planPath)
+def newBackupDir(root: Path, now: datetime) -> Path:
   stamp = now.strftime("%Y%m%d-%H%M%S")
   backupDir = root / stamp
   counter = 2
@@ -53,6 +52,11 @@ def makeBackup(planPath: Path, replyText: str, now: datetime) -> Path:
     backupDir = root / f"{stamp}-{counter}"
     counter += 1
   backupDir.mkdir(parents=True)
+  return backupDir
+
+
+def makeBackup(planPath: Path, replyText: str, now: datetime) -> Path:
+  backupDir = newBackupDir(fillRoot(planPath), now)
   (backupDir / "reply.txt").write_text(replyText, encoding="utf-8")
   if planPath.exists():
     shutil.copyfile(planPath, backupDir / "original.json")

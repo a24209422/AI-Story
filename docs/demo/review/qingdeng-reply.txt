@@ -1,0 +1,8 @@
+{"answers": [
+  {"question": "n-5.resolutions[0]", "candidates": [
+    {"id": "c-elder", "status": "irrelevant", "blocked_by": "", "quote": "", "reason": "大長老是否認下毒的當事人，不會幫林硯讓眾人相信，對這個阻礙沒有用處。"},
+    {"id": "i-token", "status": "unknown", "blocked_by": "", "quote": "", "reason": "n-4 只寫林硯偷走令牌、私闖藏經閣找證據，沒有交代是否找到證據、令牌能否在宗門大會上說服眾人，缺少這一環無法判斷。"},
+    {"id": "s-poison", "status": "irrelevant", "blocked_by": "", "quote": "", "reason": "林硯雖然知道這個秘密，但這正是大長老否認、眾人不信的內容；光有說法沒有任何佐證，無法比青燈更直接地說服眾人。"}
+  ]},
+  {"question": "n-4.choices[0]", "verdict": "supported", "source": "n-3", "quote": "蘇婉把真相告訴林硯後，被大長老滅口", "reason": ""}
+]}
