@@ -78,7 +78,7 @@ ai-story lint examples/fog-harbor/vol1.json
 
 ## API
 
-把 lint 包成 HTTP API：建立作品 → 記作者決定 → 上傳結構檔 → lint 擋下未同意的 AI 提案 → 作者同意 → lint 通過 → 查詢結果。設計規格：[docs/superpowers/specs/2026-12-15-api-design.md](docs/superpowers/specs/2026-12-15-api-design.md)；資安紀錄：[docs/security-record.md](docs/security-record.md)。
+把 lint 包成 HTTP API：建立作品 → 記作者決定 → 上傳結構檔 → lint 擋下未同意的 AI 提案 → 作者同意 → lint 通過 → 查詢結果。設計規格：[docs/superpowers/specs/2026-12-15-api-design.md](docs/superpowers/specs/2026-12-15-api-design.md)；資安紀錄：[docs/security-record.md](docs/security-record.md)；成果展示（截圖與操作步驟）：[docs/demo.md](docs/demo.md)。
 
 ### 安裝與啟動
 
@@ -101,7 +101,7 @@ uvicorn ai_story.api.main:createApp --factory
 | 1 | `POST /works`，本文 `{"title": "霧港帳本", "world": <examples/fog-harbor/world.json 的內容>}` | 201，記下回應的 `id`（以下稱 workId） | 201，回應有 `id` |
 | 2 | `POST /works/{workId}/decisions` 三次，`text` 依序是 `examples/fog-harbor/decisions.json` 的三條原話 | 201，代號依序 `d-1`、`d-2`、`d-3` | 201 三次，代號 `d-1`、`d-2`、`d-3` |
 | 3 | `PUT /works/{workId}/volumes/1`，本文貼上 `examples/fog-harbor/vol1.json` 整份 | 201，`version` 是 1 | 201，`version` 是 1 |
-| 4 | `POST /works/{workId}/volumes/1/lint`，本文 `{"gate": true}` | 201，`result.errors` 是 1，那一條是第 3 章 `n-3` 的 `PLAN005`（AI 提案未經作者同意） | 201，`errors` 是 1，`PLAN005`，節點 `n-3` |
+| 4 | `POST /works/{workId}/volumes/1/lint`，本文 `{"gate": true}` | 201，`result.errors` 是 1，那一條是第 3 章 `n-3` 的 `PLAN005`（推導帶新選擇，未經作者同意） | 201，`errors` 是 1，`PLAN005`，節點 `n-3` |
 | 5 | `POST /works/{workId}/volumes/1/nodes/n-3/approve`，本文 `{"text": "第三章沈青把通行證給阿禾，我同意"}` | 200，`decision.id` 是 `d-4`，`node.approved` 是 true | 200，`d-4`，`approved` 是 true |
 | 6 | 再做一次步驟 4 | 201，`result.errors` 是 0 | 201，`errors` 是 0 |
 | 7 | `GET /works/{workId}/volumes/1/lint-runs` | 200，兩筆紀錄，新的在前 | 200，兩筆，新的在前 |
@@ -123,7 +123,7 @@ uvicorn ai_story.api.main:createApp --factory
 | lint 規則、作者決定、同意節點（含連帶放行）、跨卷檢查 | 真的可用，指令與 API 共用同一份規則 |
 | API、SQLite 資料庫、資安防護 | 真的可用，見 [docs/security-record.md](docs/security-record.md) |
 | 帳號 | 模擬：只有 seed 建立的兩個測試帳號，沒有註冊、登入與密碼 |
-| 結構檔的來源 | 半自動：`ai-story prompt` 產生 prompt，作者自己貼給 LLM，再用 `ai-story import` 匯入。指令可用且有自動測試，但還沒有記錄用真的 LLM 回覆跑一輪的實際結果；只有指令，沒有 API 端點。API 上傳的結構檔要先準備好（例如 `examples/` 裡的範例） |
+| 結構檔的來源 | 半自動：`ai-story prompt` 產生 prompt，作者自己貼給 LLM，再用 `ai-story import` 匯入。指令可用且有自動測試；已用 Claude 的回覆實際跑過一輪，見 [docs/demo.md](docs/demo.md) 第 4 段。只有指令，沒有 API 端點。API 上傳的結構檔要先準備好（例如 `examples/` 裡的範例） |
 | 程式自動呼叫 LLM、lint 有錯誤時自動退回重寫、生成大綱與幕綱 | 尚未實作，是下一步（規格：[fill-loop](docs/superpowers/specs/2026-12-15-fill-loop-design.md)）；半自動版的 prompt 與匯入保護可以沿用 |
 
 已知限制：沒有速率限制；token 不會過期也不能撤銷；同一部作品同時送多個寫入請求沒有加鎖；SQLite 只適合單機展示。詳見資安紀錄。
