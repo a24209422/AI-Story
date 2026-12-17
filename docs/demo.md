@@ -6,6 +6,7 @@ ai_story：先寫故事的結構檔，用固定規則檢查，AI 提出的劇情
 - 資料：`examples/fog-harbor/`（霧港帳本，原創範例）。
 - 截圖都是實際操作的結果；截圖前已隱藏 Swagger 會顯示 token 的 curl 指令。
 - 自己重現：照 [README 的「API」一節](../README.md#api) 安裝、執行 seed、啟動後操作。
+- 影片版：[demo/demo.mp4](demo/demo.mp4)（4 分 19 秒，無聲、有字幕）。同一天用新的資料庫，以程式操作 Swagger 實際送出請求並錄下畫面，內容和本文件相同；token 由程式帶入，畫面上不出現。
 
 ## 1. 要解決的問題（20 秒）
 

@@ -78,7 +78,7 @@ ai-story lint examples/fog-harbor/vol1.json
 
 ## API
 
-把 lint 包成 HTTP API：建立作品 → 記作者決定 → 上傳結構檔 → lint 擋下未同意的 AI 提案 → 作者同意 → lint 通過 → 查詢結果。設計規格：[docs/superpowers/specs/2026-12-15-api-design.md](docs/superpowers/specs/2026-12-15-api-design.md)；資安紀錄：[docs/security-record.md](docs/security-record.md)；成果展示（截圖與操作步驟）：[docs/demo.md](docs/demo.md)。
+把 lint 包成 HTTP API：建立作品 → 記作者決定 → 上傳結構檔 → lint 擋下未同意的 AI 提案 → 作者同意 → lint 通過 → 查詢結果。設計規格：[docs/superpowers/specs/2026-12-15-api-design.md](docs/superpowers/specs/2026-12-15-api-design.md)；資安紀錄：[docs/security-record.md](docs/security-record.md)；成果展示（截圖與操作步驟）：[docs/demo.md](docs/demo.md)；影片（4 分 19 秒，無聲、有字幕）：[docs/demo/demo.mp4](docs/demo/demo.mp4)。
 
 ### 安裝與啟動
 
