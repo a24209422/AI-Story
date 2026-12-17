@@ -12,7 +12,8 @@ EXAMPLE = Path(__file__).parent.parent / "examples" / "qingdeng"
 
 def prepare(tmp_path: Path) -> Path:
   folder = tmp_path / "qd"
-  shutil.copytree(EXAMPLE, folder)
+  # 範例旁的答案檔與備份是真的 LLM 回合留下的，測試要從還沒問過的狀態開始
+  shutil.copytree(EXAMPLE, folder, ignore=shutil.ignore_patterns("*.review"))
   reviewPath(folder / "vol1.json").unlink(missing_ok=True)
   assert main(["review-prompt", str(folder / "vol1.json"), "-o", str(folder / "review.md")]) == 0
   return folder

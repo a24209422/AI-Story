@@ -1,0 +1,17 @@
+{
+  "schema": "review/1",
+  "prior": [],
+  "asked": {},
+  "answers": {
+    "n-3.choices[0]": {
+      "hash": "e77977570c9fea8d18ab4ef1a8bfe374d301b124b86e2e6d4c10588655bdc807",
+      "answer": {
+        "question": "n-3.choices[0]",
+        "verdict": "unknown",
+        "source": "",
+        "quote": "",
+        "reason": "原因節點 n-2 只說阿禾被債主扣在帳房，沒有交代通行證如何能解他的困境，也沒有交代沈青為何願意把唯一的通行證讓出去；choice 的 knows 為空、secrets 也是空的，缺少「通行證與阿禾被扣之間的關係」以及「沈青願意放手的動機」這兩環。"
+      }
+    }
+  }
+}

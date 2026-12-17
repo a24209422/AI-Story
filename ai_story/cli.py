@@ -1,4 +1,4 @@
-"""ai-story 指令：lint 檢查結構檔、decide 記錄作者決定、prompt／import 半自動請 LLM 填結構檔。"""
+"""ai-story 指令：lint 檢查結構檔、decide 記錄作者決定、prompt／import 半自動請 LLM 填結構檔、review-prompt／review-import 半自動請 LLM 回答劇情語意檢查。"""
 from __future__ import annotations
 
 import argparse
