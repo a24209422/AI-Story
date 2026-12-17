@@ -14,6 +14,7 @@ from .prompt import buildPrompt
 from .reply import importReply
 from .report import LABELS, formatJson, formatLine, formatText
 from .review_answers import loadStore
+from .review_import import importReview
 from .review_prompt import buildReviewPrompt
 
 EXIT_OK = 0
@@ -51,6 +52,11 @@ def buildParser() -> argparse.ArgumentParser:
   reviewPrompt.add_argument("plan", type=Path, help="要檢查的結構檔，例如 vol1.json")
   reviewPrompt.add_argument("--prior", type=Path, action="append", default=[], help="前面幾卷的結構檔，可以給多個")
   reviewPrompt.add_argument("-o", "--output", type=Path, help="把 prompt 存成檔案，不給就印在終端機")
+
+  reviewImport = sub.add_parser("review-import", help="匯入 LLM 對語意檢查題目的回覆，並跑 lint")
+  reviewImport.add_argument("reply", type=Path, help="存著 LLM 回覆的文字檔")
+  reviewImport.add_argument("plan", type=Path, help="要檢查的結構檔，例如 vol1.json")
+  reviewImport.add_argument("--prior", type=Path, action="append", default=[], help="前面幾卷的結構檔，可以給多個")
   return parser
 
 
@@ -136,6 +142,21 @@ def runReviewPromptCommand(args: argparse.Namespace) -> int:
   return EXIT_OK
 
 
+def runReviewImportCommand(args: argparse.Namespace) -> int:
+  try:
+    outcome = importReview(args.reply, args.plan, args.prior, datetime.now())
+  except DataError as exc:
+    print(str(exc), file=sys.stderr)
+    return EXIT_DATA
+  print(f"LLM 的原始回覆已備份到 {outcome.backupDir}")
+  print(f"收下 {len(outcome.accepted)} 題、作廢 {len(outcome.rejected)} 題")
+  for key, reason in outcome.rejected:
+    print(f"  {key}：{reason}")
+  result = runLint(outcome.project, False, outcome.store)
+  print(formatText(result))
+  return EXIT_ERRORS if result.errors else EXIT_OK
+
+
 def main(argv: list[str]) -> int:
   args = buildParser().parse_args(argv)
   if args.command == "lint":
@@ -146,6 +167,8 @@ def main(argv: list[str]) -> int:
     return runPromptCommand(args)
   if args.command == "review-prompt":
     return runReviewPromptCommand(args)
+  if args.command == "review-import":
+    return runReviewImportCommand(args)
   return runDecideCommand(args)
 
 
