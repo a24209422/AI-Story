@@ -130,11 +130,11 @@ LLM 回答：
 答案存在結構檔旁的 `<檔名>.review.json`（`vol1.json` → `vol1.review.json`），由程式寫入，作者也可以手改。
 
 - 每一題存一筆：題目代號、題目雜湊值、LLM 的答案。
-- **題目雜湊值** = 這一題 prompt 內容（附上的節點、候選清單、秘密說明）的 SHA-256。附上的任何東西改過，雜湊值就變了，舊答案自動失效。
+- **題目雜湊值** = 這一題 prompt 內容（附上的節點、候選清單、秘密說明）的 SHA-256。附上的任何東西改過，雜湊值就變了，舊答案自動失效。附上的節點不含 `basis`、`approved`（我的決定）：作者同意節點只改這兩個欄位，劇情沒變，不該讓語意答案失效；LLM 判斷劇情也用不到它們。
 - `review-prompt` 把這一批送出的題目代號和雜湊值記在答案檔的 `asked`。`review-import` 只收 `asked` 裡的題目；如果結構檔在這段期間改過、題目雜湊值和 `asked` 不同，這題作廢。
 - 答案檔格式壞掉：`lint` 和 `review-import` 都以結束碼 2 結束，訊息指出檔案與位置，和讀結構檔壞掉時一樣。
 
-**前幾卷要一致**（我的決定）：候選清單會用到 `--prior` 的節點，漏給 `--prior` 會讓題目雜湊值全部對不上，作者沒改任何東西卻被 SEM000 擋下。所以 `review-prompt` 把當次的 `--prior` 檔名清單記進答案檔；`lint`、`review-import` 給的 `--prior` 和記錄的不同時，結束碼 2，訊息列出答案檔要求的 `--prior`。答案檔還不存在時不檢查。
+**前幾卷要一致**（我的決定）：候選清單會用到 `--prior` 的節點，漏給 `--prior` 會讓題目雜湊值全部對不上，作者沒改任何東西卻被 SEM000 擋下。所以 `review-prompt` 把當次的 `--prior` 檔名清單記進答案檔；之後 `lint`、`review-prompt`、`review-import` 給的 `--prior` 和記錄的不同時（依檔名比對，不管順序），結束碼 2，訊息列出答案檔要求的 `--prior`。答案檔還不存在時不檢查。
 
 **`asked` 與舊紀錄**（我的決定）：
 
@@ -190,7 +190,7 @@ ai-story review-import review-reply.txt vol1.json [--prior vol0.json ...]
 
 ## 8. 範例與文件
 
-- `examples/qingdeng/` 補一份 `vol1.review.json`，讓範例的閘門照舊能通過（我的決定）：實作時用 `review-prompt` 產生題目，實際貼給 LLM，再用 `review-import` 匯入，不手寫答案。README 照專案既有的慣例標明這是真的 LLM 回覆，以及用了哪個 LLM。LLM 答出警告或待核對都照實保留：警告不擋閘門，正好當示範。
+- `examples/qingdeng/` 與 `examples/fog-harbor/` 各補一份 `vol1.review.json`，讓範例的閘門照舊能通過（fog-harbor 是 README 的指令範例，也是 `tests/test_cli.py` 的測試資料）（我的決定）：實作時用 `review-prompt` 產生題目，實際貼給 LLM，再用 `review-import` 匯入，不手寫答案。README 照專案既有的慣例標明這是真的 LLM 回覆，以及用了哪個 LLM。LLM 答出警告或待核對都照實保留：警告不擋閘門，正好當示範。
 - README 補「語意檢查」一節：流程、兩種題型、待核對的意思，並在限制裡寫明兩點：判斷取決於 `summary` 寫得多細，一行摘要常常只能答「待核對」；API 的閘門不要求語意檢查。
 - `docs/demo.md` 第 5 段的「還沒解決的問題」不動（那一條講的是出處，不在這次範圍）。
 
