@@ -7,12 +7,14 @@ from datetime import date, datetime
 from pathlib import Path
 
 from .decisions import addDecision, parseAccept
+from .findings import ERROR
 from .lint import runLint, schemaResult
 from .loader import DataError, loadProject
 from .prompt import buildPrompt
 from .reply import importReply
-from .report import formatJson, formatText
+from .report import LABELS, formatJson, formatLine, formatText
 from .review_answers import loadStore
+from .review_prompt import buildReviewPrompt
 
 EXIT_OK = 0
 EXIT_ERRORS = 1
@@ -44,6 +46,11 @@ def buildParser() -> argparse.ArgumentParser:
   importer.add_argument("reply", type=Path, help="存著 LLM 回覆的文字檔")
   importer.add_argument("plan", type=Path, help="要寫入的結構檔，例如 vol1.json")
   importer.add_argument("--prior", type=Path, action="append", default=[], help="前面幾卷的結構檔，可以給多個")
+
+  reviewPrompt = sub.add_parser("review-prompt", help="產生交給 LLM 回答劇情語意檢查題目的 prompt")
+  reviewPrompt.add_argument("plan", type=Path, help="要檢查的結構檔，例如 vol1.json")
+  reviewPrompt.add_argument("--prior", type=Path, action="append", default=[], help="前面幾卷的結構檔，可以給多個")
+  reviewPrompt.add_argument("-o", "--output", type=Path, help="把 prompt 存成檔案，不給就印在終端機")
   return parser
 
 
@@ -106,6 +113,29 @@ def runImportCommand(args: argparse.Namespace) -> int:
   return EXIT_ERRORS if result.errors else EXIT_OK
 
 
+def runReviewPromptCommand(args: argparse.Namespace) -> int:
+  try:
+    outcome = buildReviewPrompt(args.plan, args.prior)
+  except DataError as exc:
+    print(str(exc), file=sys.stderr)
+    return EXIT_DATA
+  if outcome.lintErrors:
+    print("\n".join(formatLine(item, LABELS[ERROR]) for item in outcome.lintErrors))
+    print("結構檔還有錯誤，先修錯誤再做語意檢查")
+    return EXIT_ERRORS
+  if outcome.text is None:
+    print("語意檢查都問過了")
+    return EXIT_OK
+  if args.output is None:
+    print(outcome.text, end="")
+  else:
+    args.output.write_text(outcome.text, encoding="utf-8")
+    print(f"prompt 已存到 {args.output}（{len(outcome.asked)} 題）")
+  if outcome.remaining:
+    print(f"還有 {outcome.remaining} 題，匯入後再跑一次")
+  return EXIT_OK
+
+
 def main(argv: list[str]) -> int:
   args = buildParser().parse_args(argv)
   if args.command == "lint":
@@ -114,6 +144,8 @@ def main(argv: list[str]) -> int:
     return runImportCommand(args)
   if args.command == "prompt":
     return runPromptCommand(args)
+  if args.command == "review-prompt":
+    return runReviewPromptCommand(args)
   return runDecideCommand(args)
 
 
