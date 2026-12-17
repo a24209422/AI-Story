@@ -135,6 +135,46 @@ uvicorn ai_story.api.main:createApp --factory
 - 資料庫檔案預設是 `ai_story.db`，可用環境變數 `AI_STORY_DB` 改路徑。
 - 開 `http://127.0.0.1:8000/docs`，按右上角 Authorize，貼上作者甲的 token。
 
+### 資料模型與架構
+
+SQLite，透過 SQLAlchemy ORM 存取（`ai_story/api/models.py`）。五張表的關聯：
+
+```
+users 1 ── * works 1 ── * decisions
+                   1 ── * volumes 1 ── * lint_runs
+```
+
+| 表 | 主要欄位 | 限制與用途 |
+|---|---|---|
+| `users` | `id`、`name`、`token_hash` | `token_hash` 唯一；只存 token 的 SHA-256，不存原文 |
+| `works` | `id`、`owner_id`→users、`title`、`world`（JSON 設定庫）、`next_decision_id` | 一部作品屬於一位作者；`next_decision_id` 發決定代號，只增不減 |
+| `decisions` | `id`、`work_id`→works、`code`（`d-N`）、`text`（作者原話）、`date`、`accepts`（JSON）、`idempotency_key`、`request_hash` | (`work_id`, `code`) 唯一：代號不重複；(`work_id`, `idempotency_key`) 唯一：同一個請求重送不會記兩條 |
+| `volumes` | `id`、`work_id`→works、`number`（卷號）、`plan`（JSON 結構檔）、`version` | (`work_id`, `number`) 唯一；每次上傳或同意節點改動時 `version` 加 1 |
+| `lint_runs` | `id`、`volume_id`→volumes、`volume_version`、`gate`、`errors`、`warnings`、`accepted`、`result`（JSON） | 記下檢查當時的卷版本；卷或設定庫、決定改過之後，作品摘要會標 `stale` |
+
+- 所有表的 `id` 都是伺服器產生的 UUID，不用流水號，避免被逐號猜到別人的作品。
+- 結構檔與設定庫存成 JSON 欄位：結構會隨規則演進，lint 核心直接讀這份 JSON，不必每改一個欄位就改資料表。
+
+**資料驗證**（錯誤資料在寫入前就擋下）
+
+1. 請求本文：Pydantic 模型檢查型別與長度（`payloads.py`）。
+2. 結構檔：用 JSON Schema 驗證，回 422 並在 `details` 列出前 10 個錯誤；設定庫檢查每一項都有 `id`、不支援 `base`。
+3. 業務規則：決定的 `accepts` 只能接受可接受的警告代號；同意節點前檢查節點存在（不存在回 404），以及確實需要同意、還沒同意過、各卷節點代號不重複（不符回 409）。
+4. 上傳大小：中介層限制 1 MB，超過回 413。
+
+**例外處理**：所有錯誤都是同一個格式 `{"error": {"code", "message", "details"}}`（`errors.py`）。FastAPI 預設的 422 也轉成這個格式；未預期的例外回 500 與請求編號，完整例外只寫進伺服器日誌。同意節點的多筆改動在同一個交易裡，中途失敗就全部不改。
+
+**責任拆分與維護**
+
+| 層 | 位置 | 負責 |
+|---|---|---|
+| router | `ai_story/api/routers/` | 只處理 HTTP：解析參數、回狀態碼 |
+| 權限 | `ai_story/api/auth.py`、`ownership.py` | token 換成使用者；每個路徑都經過 `getOwnedWork`，不是自己的作品回 404 |
+| service | `ai_story/api/services/` | 業務規則：記決定（含冪等）、跑 lint、同意節點與連帶放行 |
+| lint 核心 | `ai_story/`（不依賴 FastAPI） | 規則只有一份，`ai-story lint` 指令和 API 共用，兩邊結果相同 |
+
+改規則只動 lint 核心，指令與 API 同時生效；每一層都有自動測試（`tests/` 與 `tests/api/`）。
+
 ### 正常操作
 
 「實際結果」是 2026-12-17 在本機啟動 uvicorn、照下表逐一送出請求的結果（Python 3.13.1）。
