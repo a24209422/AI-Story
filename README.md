@@ -180,7 +180,7 @@ uvicorn ai_story.api.main:createApp --factory
 | API、資料模型、身分驗證、資安防護與測試、資安紀錄、本 README 的驗收紀錄（commit `1e56f71` 之後） | 本次初試製作 |
 | 為了讓 API 使用而對 lint 核心做的拆分（`buildProject`、`parseWorld` 等，指令行為不變） | 本次初試製作 |
 | 半自動請 LLM 填結構檔：`ai-story prompt`／`import` 指令（commit `3026f8f`） | 本次初試製作 |
-| 劇情語意檢查：`ai-story review-prompt`／`review-import` 指令（`plot-review` 分支） | 本次初試製作 |
+| 劇情語意檢查：`ai-story review-prompt`／`review-import` 指令（commit `0046811`～`274d3c4`） | 本次初試製作 |
 
 **AI 的角色**：使用 Claude Code。作者提出需求與取捨，AI 起草設計規格與實作計畫，作者審閱後定案；程式與測試由 AI 依計畫分段實作，每段完成後跑完整測試並做審查，作者驗收。設計規格與計畫在 `docs/superpowers/`。代表性的提示詞、AI 出錯的例子與修正方式，見 [docs/ai-usage-record.md](docs/ai-usage-record.md)。
 
