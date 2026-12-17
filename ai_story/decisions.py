@@ -9,7 +9,7 @@ from pathlib import Path
 from .findings import ACCEPTABLE_CODES
 from .loader import DataError, loadJson, loadDecisions
 
-ACCEPT_PATTERN = re.compile(r"^(PLAN\d{3})@(\S+)$")
+ACCEPT_PATTERN = re.compile(r"^((?:PLAN|SEM)\d{3})@(\S+)$")
 
 
 def parseAccept(spec: str) -> dict:

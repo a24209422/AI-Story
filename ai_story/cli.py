@@ -12,6 +12,7 @@ from .loader import DataError, loadProject
 from .prompt import buildPrompt
 from .reply import importReply
 from .report import formatJson, formatText
+from .review_answers import loadStore
 
 EXIT_OK = 0
 EXIT_ERRORS = 1
@@ -49,10 +50,11 @@ def buildParser() -> argparse.ArgumentParser:
 def runLintCommand(args: argparse.Namespace) -> int:
   try:
     project, schemaFindings = loadProject(args.plan, args.prior)
+    store = None if project is None else loadStore(args.plan, args.prior)
   except DataError as exc:
     print(str(exc), file=sys.stderr)
     return EXIT_DATA
-  result = schemaResult(schemaFindings) if project is None else runLint(project, args.gate)
+  result = schemaResult(schemaFindings) if project is None else runLint(project, args.gate, store)
   print(formatJson(result) if args.format == "json" else formatText(result))
   return EXIT_ERRORS if result.errors else EXIT_OK
 
