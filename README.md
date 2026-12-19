@@ -4,6 +4,8 @@
 
 設計規格：[docs/superpowers/specs/2026-12-15-plan-json-design.md](docs/superpowers/specs/2026-12-15-plan-json-design.md)
 
+產品提案（客群、差異化、範圍取捨、上市與驗證計畫）：[docs/proposal.md](docs/proposal.md)
+
 ## 安裝
 
 需要 Python 3.11 以上。
