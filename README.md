@@ -27,7 +27,7 @@
 需要 Python 3.11 以上。
 
 ```
-pip install -e .[dev]
+pip install -e ".[dev]"
 ai-story lint examples/fog-harbor/vol1.json
 python -m pytest
 ```
@@ -41,7 +41,7 @@ python -m pytest
 流程：建立作品 → 記作者決定 → 上傳結構檔 → lint 擋下未同意的 AI 提案 → 作者同意 → lint 通過 → 查詢結果。
 
 ```
-pip install -e .[api,dev]
+pip install -e ".[api,dev]"
 python -m ai_story.api.seed
 uvicorn ai_story.api.main:createApp --factory
 ```
